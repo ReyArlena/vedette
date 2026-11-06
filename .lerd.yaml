@@ -10,5 +10,5 @@ services:
       preset: mariadb
       version: "11.8"
 workers:
-  - queue
+  - horizon
   - schedule
