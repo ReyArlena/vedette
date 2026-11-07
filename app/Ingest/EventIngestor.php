@@ -41,7 +41,17 @@ class EventIngestor
      */
     protected function store(Project $project, array $payload, EventSummary $summary, string $eventId, string $fingerprint, CarbonInterface $receivedAt): ?IngestResult
     {
+        // Several workers can hit the same issue at once. The issue row lock is
+        // taken first, before any plain read opens a snapshot (MariaDB 11.8's
+        // snapshot isolation rejects locking a row changed after the snapshot),
+        // and lock conflicts retry the whole transaction.
         return DB::transaction(function () use ($project, $payload, $summary, $eventId, $fingerprint, $receivedAt): ?IngestResult {
+            $key = ['project_id' => $project->id, 'fingerprint' => $fingerprint];
+
+            // Look up first: most events belong to an existing issue, and an
+            // insert attempt would burn an auto increment id on every repeat.
+            $issue = Issue::query()->where($key)->lockForUpdate()->first();
+
             $alreadyStored = Event::query()
                 ->where('project_id', $project->id)
                 ->where('event_id', $eventId)
@@ -51,20 +61,20 @@ class EventIngestor
                 return null;
             }
 
-            $issue = Issue::query()->createOrFirst(
-                ['project_id' => $project->id, 'fingerprint' => $fingerprint],
-                [
+            $isNew = false;
+
+            if ($issue === null) {
+                $issue = Issue::query()->createOrFirst($key, [
                     'title' => $summary->title(),
                     'culprit' => $summary->culprit(),
                     'level' => $summary->level(),
                     'first_seen' => $receivedAt,
                     'last_seen' => $receivedAt,
-                ],
-            );
+                ]);
 
-            $isNew = $issue->wasRecentlyCreated;
-
-            $issue = Issue::query()->lockForUpdate()->findOrFail($issue->id);
+                $isNew = $issue->wasRecentlyCreated;
+                $issue = Issue::query()->lockForUpdate()->findOrFail($issue->id);
+            }
 
             $regressed = $issue->status === IssueStatus::Resolved;
 
@@ -97,6 +107,6 @@ class EventIngestor
             ]);
 
             return new IngestResult($issue, $event, $isNew, $regressed);
-        });
+        }, attempts: 5);
     }
 }
