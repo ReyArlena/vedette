@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Ingest\Envelope;
+use App\Ingest\EnvelopeParser;
+use App\Ingest\InvalidEnvelopeException;
+use App\Jobs\ProcessEvent;
+use App\Models\Project;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+
+/**
+ * Sentry compatible ingest endpoints. These run without sessions, cookies
+ * or CSRF, do only cheap checks, and hand each event to the queue.
+ */
+class IngestController extends Controller
+{
+    public function __construct(protected EnvelopeParser $parser) {}
+
+    /**
+     * POST /api/{project}/envelope/
+     */
+    public function envelope(Request $request, string $project): JsonResponse
+    {
+        $body = $this->decodedBody($request);
+
+        if ($body instanceof JsonResponse) {
+            return $body;
+        }
+
+        try {
+            $envelope = $this->parser->parse($body);
+        } catch (InvalidEnvelopeException $exception) {
+            return $this->error($exception->getMessage(), 400);
+        }
+
+        $model = $this->authenticate($request, $project, $this->keyFromEnvelope($envelope));
+
+        if ($model instanceof JsonResponse) {
+            return $model;
+        }
+
+        $events = array_merge($envelope->itemsOfType('event'), $envelope->itemsOfType('error'));
+
+        if ($events === []) {
+            // Sessions, transactions, client reports and so on are accepted
+            // but not stored yet, so SDKs do not retry or back off.
+            return response()->json(['id' => $envelope->eventId()]);
+        }
+
+        if ($limited = $this->rateLimit($model, count($events))) {
+            return $limited;
+        }
+
+        $eventId = $envelope->eventId();
+
+        foreach ($events as $item) {
+            // An envelope holds at most one event, so the header id is its id.
+            ProcessEvent::dispatch($model->id, $item->payload, $eventId);
+            $eventId ??= $item->json()['event_id'] ?? null;
+        }
+
+        return response()->json(['id' => $eventId]);
+    }
+
+    /**
+     * POST /api/{project}/store/ (legacy single event endpoint)
+     */
+    public function store(Request $request, string $project): JsonResponse
+    {
+        $body = $this->decodedBody($request);
+
+        if ($body instanceof JsonResponse) {
+            return $body;
+        }
+
+        $model = $this->authenticate($request, $project);
+
+        if ($model instanceof JsonResponse) {
+            return $model;
+        }
+
+        $payload = json_decode($body, true);
+
+        if (! is_array($payload) || array_is_list($payload)) {
+            return $this->error('The body must be a JSON event object.', 400);
+        }
+
+        if ($limited = $this->rateLimit($model, 1)) {
+            return $limited;
+        }
+
+        ProcessEvent::dispatch($model->id, $body);
+
+        return response()->json(['id' => $payload['event_id'] ?? null]);
+    }
+
+    protected function authenticate(Request $request, string $projectId, ?string $envelopeKey = null): Project|JsonResponse
+    {
+        $key = $this->keyFromHeader($request) ?? $request->query('sentry_key') ?? $envelopeKey;
+
+        $project = ctype_digit($projectId)
+            ? Project::query()->find((int) $projectId)
+            : null;
+
+        if (! is_string($key) || $project === null || ! hash_equals($project->public_key, $key)) {
+            return $this->error('Invalid project or key.', 403);
+        }
+
+        return $project;
+    }
+
+    /**
+     * Read sentry_key from "X-Sentry-Auth: Sentry sentry_key=..., sentry_version=7".
+     */
+    protected function keyFromHeader(Request $request): ?string
+    {
+        $header = $request->header('X-Sentry-Auth') ?? $request->header('Authorization');
+
+        if (is_string($header) && preg_match('/sentry_key=([^,\s]+)/', $header, $matches)) {
+            return $matches[1];
+        }
+
+        return null;
+    }
+
+    /**
+     * Browser SDKs that tunnel through a proxy put the DSN in the envelope header.
+     */
+    protected function keyFromEnvelope(Envelope $envelope): ?string
+    {
+        $dsn = $envelope->headers['dsn'] ?? null;
+
+        if (! is_string($dsn)) {
+            return null;
+        }
+
+        $user = parse_url($dsn, PHP_URL_USER);
+
+        return is_string($user) && $user !== '' ? $user : null;
+    }
+
+    protected function decodedBody(Request $request): string|JsonResponse
+    {
+        $raw = $request->getContent();
+
+        if (strlen($raw) > config('vedette.ingest.max_compressed_bytes')) {
+            return $this->error('Body too large.', 413);
+        }
+
+        $encoding = Str::lower(trim((string) $request->header('Content-Encoding')));
+        $limit = (int) config('vedette.ingest.max_decompressed_bytes');
+
+        $decoded = match ($encoding) {
+            '', 'identity' => $raw,
+            'gzip', 'x-gzip' => @gzdecode($raw, $limit),
+            'deflate' => @gzuncompress($raw, $limit) ?: @gzinflate($raw, $limit),
+            default => null,
+        };
+
+        if ($decoded === null) {
+            return $this->error("Unsupported content encoding [{$encoding}].", 415);
+        }
+
+        if ($decoded === false) {
+            return $this->error('The body could not be decompressed, or is too large once decompressed.', 400);
+        }
+
+        if (strlen($decoded) > $limit) {
+            return $this->error('Body too large.', 413);
+        }
+
+        return $decoded;
+    }
+
+    protected function rateLimit(Project $project, int $events): ?JsonResponse
+    {
+        $key = 'ingest:project:'.$project->id;
+        $perMinute = (int) config('vedette.ingest.rate_limit_per_minute');
+
+        if (RateLimiter::tooManyAttempts($key, $perMinute)) {
+            $retryAfter = RateLimiter::availableIn($key);
+
+            return $this->error('Rate limit exceeded.', 429)->withHeaders([
+                'Retry-After' => $retryAfter,
+                'X-Sentry-Rate-Limits' => "{$retryAfter}::project",
+            ]);
+        }
+
+        RateLimiter::increment($key, 60, $events);
+
+        return null;
+    }
+
+    protected function error(string $message, int $status): JsonResponse
+    {
+        return response()->json(['detail' => $message], $status);
+    }
+}

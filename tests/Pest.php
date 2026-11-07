@@ -1,6 +1,14 @@
 <?php
 
+use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Sentry\ClientBuilder;
+use Sentry\Event as SentryEvent;
+use Sentry\Serializer\PayloadSerializer;
+use Sentry\Transport\Result;
+use Sentry\Transport\ResultStatus;
+use Sentry\Transport\TransportInterface;
 use Tests\TestCase;
 
 /*
@@ -44,7 +52,61 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Build a real Sentry envelope for a project using the official PHP SDK, the
+ * same way sentry/sentry-laravel would send it (before compression).
+ *
+ * @param  array<string, mixed>  $options  Extra Sentry client options.
+ */
+function sentryEnvelope(Project $project, Throwable|string $subject, array $options = []): string
 {
-    // ..
+    $transport = new class implements TransportInterface
+    {
+        public ?SentryEvent $event = null;
+
+        public function send(SentryEvent $event): Result
+        {
+            $this->event = $event;
+
+            return new Result(ResultStatus::success(), $event);
+        }
+
+        public function close(?int $timeout = null): Result
+        {
+            return new Result(ResultStatus::success());
+        }
+    };
+
+    $client = ClientBuilder::create(array_merge([
+        'dsn' => $project->dsn(),
+        'default_integrations' => false,
+        'prefixes' => [base_path()],
+        'in_app_exclude' => [base_path('vendor')],
+        'environment' => 'testing',
+    ], $options))->setTransport($transport)->getClient();
+
+    $subject instanceof Throwable
+        ? $client->captureException($subject)
+        : $client->captureMessage($subject);
+
+    return (new PayloadSerializer($client->getOptions()))->serialize($transport->event);
+}
+
+/**
+ * Post an envelope to a project's ingest endpoint the way the SDK does.
+ *
+ * @param  array<string, string>  $headers
+ */
+function postEnvelope(Project $project, string $body, ?string $key = null, array $headers = []): TestResponse
+{
+    $server = ['CONTENT_TYPE' => 'application/x-sentry-envelope'];
+
+    $key ??= $project->public_key;
+    $server['HTTP_X_SENTRY_AUTH'] = "Sentry sentry_version=7, sentry_client=sentry.php/4, sentry_key={$key}";
+
+    foreach ($headers as $name => $value) {
+        $server['HTTP_'.strtoupper(str_replace('-', '_', $name))] = $value;
+    }
+
+    return test()->call('POST', "/api/{$project->id}/envelope/", [], [], [], $server, $body);
 }
