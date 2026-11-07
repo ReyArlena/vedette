@@ -12,6 +12,7 @@ services:
 workers:
   - horizon
   - schedule
+  - vite
 custom_workers:
   vite:
     label: Vite
