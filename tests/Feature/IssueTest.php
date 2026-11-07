@@ -42,3 +42,14 @@ test('the unresolved scope only returns unresolved issues', function () {
 
     expect(Issue::query()->unresolved()->pluck('id')->all())->toBe([$open->id]);
 });
+
+test('deleting an issue removes its events', function () {
+    $issue = Issue::factory()->create();
+    Event::factory()->count(3)->for($issue)->create();
+    $untouched = Event::factory()->create();
+
+    $issue->delete();
+
+    expect(Event::query()->where('issue_id', $issue->id)->exists())->toBeFalse()
+        ->and(Event::query()->whereKey($untouched->id)->exists())->toBeTrue();
+});

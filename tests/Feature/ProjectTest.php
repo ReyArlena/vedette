@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Event;
+use App\Models\Issue;
 use App\Models\Project;
 
 test('a new project gets a public key and a slug', function () {
@@ -42,4 +44,16 @@ test('rotating the public key replaces it', function () {
     expect($project->fresh()->public_key)
         ->not->toBe($oldKey)
         ->toMatch('/^[0-9a-f]{32}$/');
+});
+
+test('deleting a project removes its issues and events', function () {
+    $event = Event::factory()->create();
+    $project = $event->project;
+    $untouched = Event::factory()->create();
+
+    $project->delete();
+
+    expect(Issue::query()->whereBelongsTo($project)->exists())->toBeFalse()
+        ->and(Event::query()->whereKey($event->id)->exists())->toBeFalse()
+        ->and(Event::query()->whereKey($untouched->id)->exists())->toBeTrue();
 });
