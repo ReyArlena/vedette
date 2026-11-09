@@ -1,0 +1,112 @@
+<?php
+
+use App\Enums\IssueStatus;
+use App\Filament\Resources\Issues\IssueResource;
+use App\Filament\Resources\Issues\Pages\ListIssues;
+use App\Filament\Resources\Issues\Pages\ViewIssue;
+use App\Models\Event;
+use App\Models\Issue;
+use App\Models\Project;
+use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->actingAs(User::factory()->create());
+});
+
+test('guests are sent to the login page', function () {
+    auth()->logout();
+
+    $this->get(IssueResource::getUrl('index'))->assertRedirect('/admin/login');
+});
+
+test('the issue list shows unresolved issues by default', function () {
+    $open = Issue::factory()->create();
+    $resolved = Issue::factory()->resolved()->create();
+
+    Livewire::test(ListIssues::class)
+        ->assertCanSeeTableRecords([$open])
+        ->assertCanNotSeeTableRecords([$resolved]);
+});
+
+test('the issue list can be filtered by project', function () {
+    $project = Project::factory()->create();
+    $mine = Issue::factory()->for($project)->create();
+    $other = Issue::factory()->create();
+
+    Livewire::test(ListIssues::class)
+        ->filterTable('project_id', $project->id)
+        ->assertCanSeeTableRecords([$mine])
+        ->assertCanNotSeeTableRecords([$other]);
+});
+
+test('issues can be resolved from the list', function () {
+    $issue = Issue::factory()->create();
+
+    Livewire::test(ListIssues::class)
+        ->callAction(TestAction::make('resolve')->table($issue));
+
+    expect($issue->fresh()->status)->toBe(IssueStatus::Resolved);
+});
+
+test('issues can be bulk ignored', function () {
+    $issues = Issue::factory()->count(2)->create();
+
+    Livewire::test(ListIssues::class)
+        ->selectTableRecords($issues)
+        ->callAction(TestAction::make('ignore')->table()->bulk());
+
+    expect(Issue::query()->where('status', IssueStatus::Ignored)->count())->toBe(2);
+});
+
+test('the issue page renders the latest event with its stack trace', function () {
+    $project = Project::factory()->create();
+
+    postEnvelope($project, sentryEnvelope($project, new RuntimeException('First failure')))->assertOk();
+    $issue = Issue::query()->sole();
+
+    $this->get(IssueResource::getUrl('view', ['record' => $issue]))
+        ->assertOk()
+        ->assertSee('RuntimeException')
+        ->assertSee('First failure')
+        ->assertSee('IssuePagesTest.php')
+        ->assertSee('Event 1 of 1');
+});
+
+test('the issue page can step through events', function () {
+    $issue = Issue::factory()->create(['times_seen' => 3]);
+    $oldest = Event::factory()->for($issue)->create(['received_at' => now()->subMinutes(2)]);
+    $middle = Event::factory()->for($issue)->create(['received_at' => now()->subMinute()]);
+    $newest = Event::factory()->for($issue)->create(['received_at' => now()]);
+
+    Livewire::test(ViewIssue::class, ['record' => $issue->getRouteKey()])
+        ->assertSet('currentEvent.id', $newest->id)
+        ->assertSee('Event 1 of 3')
+        ->call('showEvent', $middle->id)
+        ->assertSet('currentEvent.id', $middle->id)
+        ->assertSee('Event 2 of 3')
+        ->assertSet('eventNavigation.older', $oldest->id)
+        ->assertSet('eventNavigation.newer', $newest->id)
+        ->call('showEvent', null)
+        ->assertSet('currentEvent.id', $newest->id);
+});
+
+test('an issue can be resolved from its page', function () {
+    $issue = Issue::factory()->create();
+    Event::factory()->for($issue)->create();
+
+    Livewire::test(ViewIssue::class, ['record' => $issue->getRouteKey()])
+        ->callAction('resolve');
+
+    expect($issue->fresh()->status)->toBe(IssueStatus::Resolved);
+});
+
+test('message events render their message', function () {
+    $issue = Issue::factory()->create(['title' => 'Queue backlog']);
+    Event::factory()->for($issue)->create(['payload' => ['message' => 'Queue backlog is growing']]);
+
+    $this->get(IssueResource::getUrl('view', ['record' => $issue]))
+        ->assertOk()
+        ->assertSee('Queue backlog is growing');
+});
