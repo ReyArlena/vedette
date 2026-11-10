@@ -110,3 +110,24 @@ test('message events render their message', function () {
         ->assertOk()
         ->assertSee('Queue backlog is growing');
 });
+
+test('the issue list heading names the filtered project', function () {
+    $project = Project::factory()->create(['name' => 'Storefront']);
+
+    Livewire::test(ListIssues::class)
+        ->assertSee('Issues')
+        ->assertDontSee('Issues: Storefront')
+        ->filterTable('project_id', $project->id)
+        ->assertSee('Issues: Storefront')
+        ->removeTableFilter('project_id')
+        ->assertDontSee('Issues: Storefront');
+});
+
+test('the issue page breadcrumbs include its project', function () {
+    $issue = Issue::factory()->for(Project::factory()->state(['name' => 'Storefront']))->create();
+    Event::factory()->for($issue)->create();
+
+    $this->get(IssueResource::getUrl('view', ['record' => $issue]))
+        ->assertOk()
+        ->assertSeeInOrder(['Issues', 'Storefront', 'View']);
+});

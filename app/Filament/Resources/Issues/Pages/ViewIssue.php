@@ -38,6 +38,22 @@ class ViewIssue extends ViewRecord
         return $this->record->culprit;
     }
 
+    /**
+     * Issues > <project> > View, with the project linking to its issue list.
+     *
+     * @return array<string, string>
+     */
+    public function getBreadcrumbs(): array
+    {
+        $project = $this->record->project;
+
+        return [
+            IssueResource::getUrl('index') => 'Issues',
+            IssueResource::getUrl('index', ['filters' => ['project_id' => ['value' => $project->id]]]) => $project->name,
+            'View',
+        ];
+    }
+
     #[Computed]
     public function currentEvent(): ?Event
     {
