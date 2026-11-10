@@ -3,9 +3,14 @@
 namespace App\Jobs;
 
 use App\Ingest\EventIngestor;
+use App\Models\Issue;
 use App\Models\Project;
+use App\Models\User;
+use App\Notifications\IssueAlert;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Stores one event received by the ingest endpoint. Exceptions thrown here
@@ -52,7 +57,26 @@ class ProcessEvent implements ShouldQueue
             $payload = ['event_id' => $this->eventId] + $payload;
         }
 
-        $ingestor->ingest($project, $payload);
+        $result = $ingestor->ingest($project, $payload);
+
+        if ($result !== null && ($result->isNewIssue || $result->isRegression)) {
+            $this->alert($result->issue, $result->isRegression);
+        }
+    }
+
+    protected function alert(Issue $issue, bool $isRegression): void
+    {
+        if (! config('vedette.alerts.enabled')) {
+            return;
+        }
+
+        $throttleKey = "vedette:issue-alert:{$issue->id}";
+
+        if (! Cache::add($throttleKey, true, now()->addMinutes(config('vedette.alerts.throttle_minutes')))) {
+            return;
+        }
+
+        Notification::send(User::query()->get(), new IssueAlert($issue, $isRegression));
     }
 
     /**

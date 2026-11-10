@@ -20,4 +20,20 @@ return [
         'queue' => env('VEDETTE_INGEST_QUEUE', 'default'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Alerts
+    |--------------------------------------------------------------------------
+    |
+    | Every user is emailed when an issue is new or regresses. One issue
+    | alerts at most once per throttle window, so a flapping issue does not
+    | flood inboxes.
+    |
+    */
+
+    'alerts' => [
+        'enabled' => (bool) env('VEDETTE_ALERTS_ENABLED', true),
+        'throttle_minutes' => (int) env('VEDETTE_ALERTS_THROTTLE_MINUTES', 60),
+    ],
+
 ];
