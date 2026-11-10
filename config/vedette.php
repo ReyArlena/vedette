@@ -36,4 +36,16 @@ return [
         'throttle_minutes' => (int) env('VEDETTE_ALERTS_THROTTLE_MINUTES', 60),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Retention
+    |--------------------------------------------------------------------------
+    |
+    | Events older than this many days are deleted by vedette:prune, along
+    | with issues that have no events left.
+    |
+    */
+
+    'retention_days' => (int) env('VEDETTE_RETENTION_DAYS', 30),
+
 ];
