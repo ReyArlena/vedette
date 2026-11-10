@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Event;
 use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
@@ -62,12 +63,52 @@ test('alerts can be turned off', function () {
     Notification::assertNothingSent();
 });
 
-test('the alert email links to the issue', function () {
-    postEnvelope($this->project, sentryEnvelope($this->project, sameFailure()))->assertOk();
-    $issue = Issue::query()->sole();
+test('the alert email shows the issue, request url and event details', function () {
+    $issue = Issue::factory()->for($this->project)->create(['title' => 'RuntimeException: Stock sync failed']);
+    $event = Event::factory()->for($issue)->create([
+        'environment' => 'production',
+        'payload' => [
+            'request' => ['method' => 'POST', 'url' => 'https://shop.test/checkout'],
+            'tags' => ['tenant' => 'acme'],
+            'contexts' => [
+                'os' => ['name' => 'Linux'],
+                'runtime' => ['name' => 'php', 'version' => '8.5.0'],
+            ],
+        ],
+    ]);
 
-    $mail = (new IssueAlert($issue))->toMail($this->users->first());
+    $mail = (new IssueAlert($issue, event: $event))->toMail($this->users->first());
+    $html = (string) $mail->render();
 
-    expect($mail->subject)->toContain('New issue: RuntimeException: Stock sync failed')
-        ->and($mail->actionUrl)->toEndWith("/admin/issues/{$issue->id}");
+    expect($mail->subject)->toBe("[{$this->project->name}] New issue: RuntimeException: Stock sync failed")
+        ->and($html)
+        ->toContain('RuntimeException: Stock sync failed')
+        ->toContain('href="https://shop.test/checkout"')
+        ->toContain("/admin/issues/{$issue->id}")
+        ->toContain('Tags')->toContain('tenant')->toContain('acme')
+        ->toContain('OS')->toContain('Linux')
+        ->toContain('Runtime')->toContain('8.5.0')
+        ->not->toContain('Regards')
+        ->not->toContain('All rights reserved');
+});
+
+test('the alert email shows the route or command when there is no request', function () {
+    $issue = Issue::factory()->for($this->project)->create();
+    $event = Event::factory()->for($issue)->create(['payload' => ['transaction' => 'vedette:test-event']]);
+
+    $html = (string) (new IssueAlert($issue, event: $event))->toMail($this->users->first())->render();
+
+    expect($html)->toContain('vedette:test-event');
+});
+
+test('request urls that are not http are never linked', function () {
+    $issue = Issue::factory()->for($this->project)->create();
+    $event = Event::factory()->for($issue)->create([
+        'payload' => ['request' => ['url' => 'javascript:alert(1)']],
+    ]);
+
+    $html = (string) (new IssueAlert($issue, event: $event))->toMail($this->users->first())->render();
+
+    expect($html)->toContain('javascript:alert(1)')
+        ->not->toContain('href="javascript:');
 });

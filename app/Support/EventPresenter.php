@@ -193,6 +193,25 @@ class EventPresenter
             ->all();
     }
 
+    /**
+     * The request URL when it is safe to link to. The payload comes from the
+     * SDK, so anything other than http(s) (e.g. "javascript:") is not linked.
+     */
+    public function linkableRequestUrl(): ?string
+    {
+        $url = $this->request()['url'] ?? null;
+
+        return is_string($url) && preg_match('#^https?://#i', $url) ? $url : null;
+    }
+
+    /**
+     * The route, command or job the SDK recorded the event under.
+     */
+    public function transaction(): ?string
+    {
+        return $this->text($this->event->payload['transaction'] ?? null);
+    }
+
     public function rawJson(): string
     {
         return json_encode($this->event->payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '{}';

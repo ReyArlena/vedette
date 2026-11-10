@@ -131,3 +131,25 @@ test('the issue page breadcrumbs include its project', function () {
         ->assertOk()
         ->assertSeeInOrder(['Issues', 'Storefront', 'View']);
 });
+
+test('the issue page shows the request url of the event', function () {
+    $issue = Issue::factory()->create();
+    Event::factory()->for($issue)->create([
+        'payload' => ['request' => ['method' => 'POST', 'url' => 'https://shop.test/checkout']],
+    ]);
+
+    $this->get(IssueResource::getUrl('view', ['record' => $issue]))
+        ->assertOk()
+        ->assertSee('href="https://shop.test/checkout"', false);
+});
+
+test('the issue page never links a non http request url', function () {
+    $issue = Issue::factory()->create();
+    Event::factory()->for($issue)->create([
+        'payload' => ['request' => ['url' => 'javascript:alert(1)']],
+    ]);
+
+    $this->get(IssueResource::getUrl('view', ['record' => $issue]))
+        ->assertOk()
+        ->assertDontSee('href="javascript:', false);
+});

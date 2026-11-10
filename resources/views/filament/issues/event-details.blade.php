@@ -74,6 +74,26 @@
                     />
                 </div>
             </div>
+
+            @php
+                $eventRequest = $presenter->request();
+                $eventLocation = $eventRequest === null ? $presenter->transaction() : null;
+            @endphp
+
+            @if ($eventRequest && $eventRequest['url'])
+                <p class="mt-2 font-mono text-xs break-all text-gray-700 dark:text-gray-300">
+                    @if ($eventRequest['method'])
+                        <span class="font-semibold text-gray-950 dark:text-white">{{ $eventRequest['method'] }}</span>
+                    @endif
+                    @if ($linkUrl = $presenter->linkableRequestUrl())
+                        <a href="{{ $linkUrl }}" target="_blank" rel="noopener noreferrer" class="hover:text-primary-600 hover:underline">{{ $linkUrl }}</a>
+                    @else
+                        <span>{{ $eventRequest['url'] }}</span>
+                    @endif
+                </p>
+            @elseif ($eventLocation)
+                <p class="mt-2 font-mono text-xs break-all text-gray-500 dark:text-gray-400">{{ $eventLocation }}</p>
+            @endif
         </x-filament::section>
 
         {{-- Everything below belongs to one event; the key resets Alpine state when the event changes --}}
@@ -251,7 +271,7 @@
                 @endif
 
                 @foreach ($presenter->contexts() as $name => $values)
-                    <x-filament::section :heading="str($name)->headline()" collapsible>
+                    <x-filament::section :heading="match ($name) { 'os' => 'OS', default => str($name)->headline() }" collapsible>
                         @include('filament.issues.partials.key-value', ['values' => $values])
                     </x-filament::section>
                 @endforeach

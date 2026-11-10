@@ -3,7 +3,9 @@
 namespace App\Notifications;
 
 use App\Filament\Resources\Issues\IssueResource;
+use App\Models\Event;
 use App\Models\Issue;
+use App\Support\EventPresenter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -17,9 +19,13 @@ class IssueAlert extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /**
+     * @param  Event|null  $event  The event that triggered the alert; defaults to the issue's latest.
+     */
     public function __construct(
         public Issue $issue,
         public bool $isRegression = false,
+        public ?Event $event = null,
     ) {}
 
     /**
@@ -35,18 +41,44 @@ class IssueAlert extends Notification implements ShouldQueue
         $issue = $this->issue->loadMissing('project:id,name');
         $kind = $this->isRegression ? 'Regression' : 'New issue';
 
-        $message = (new MailMessage)
+        return (new MailMessage)
             ->subject("[{$issue->project->name}] {$kind}: ".Str::limit($issue->title, 120))
-            ->greeting($this->isRegression ? 'A resolved issue is happening again' : 'A new issue was reported')
-            ->line("**{$issue->title}**");
+            ->view(['html' => 'mail.issue-alert', 'text' => 'mail.issue-alert-text'], $this->viewData($kind));
+    }
 
-        if ($issue->culprit !== null) {
-            $message->line("`{$issue->culprit}`");
-        }
+    /**
+     * @return array<string, mixed>
+     */
+    public function viewData(string $kind): array
+    {
+        $event = $this->event ?? $this->issue->events()->latest('received_at')->latest('id')->first();
+        $presenter = $event ? new EventPresenter($event) : null;
+        $request = $presenter?->request();
+        $contexts = $presenter?->contexts() ?? [];
 
-        return $message
-            ->line("Project: {$issue->project->name}")
-            ->line('Level: '.$issue->level->getLabel())
-            ->action('View issue', IssueResource::getUrl('view', ['record' => $issue], panel: 'admin'));
+        return [
+            'issue' => $this->issue,
+            'kind' => $kind,
+            'issueUrl' => IssueResource::getUrl('view', ['record' => $this->issue], panel: 'admin'),
+            'requestUrl' => $request['url'] ?? null,
+            'requestMethod' => $request['method'] ?? null,
+            'requestLink' => $presenter?->linkableRequestUrl(),
+            'location' => $request === null ? $this->transaction($event) : null,
+            'tables' => array_filter([
+                'Tags' => $presenter?->tags() ?? [],
+                'OS' => $contexts['os'] ?? [],
+                'Runtime' => $contexts['runtime'] ?? [],
+            ]),
+        ];
+    }
+
+    /**
+     * The route, command or job name the SDK recorded, for events without a request.
+     */
+    protected function transaction(?Event $event): ?string
+    {
+        $transaction = $event?->payload['transaction'] ?? null;
+
+        return is_string($transaction) && $transaction !== '' ? $transaction : null;
     }
 }

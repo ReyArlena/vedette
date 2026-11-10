@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Ingest\EventIngestor;
+use App\Models\Event;
 use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
@@ -60,11 +61,11 @@ class ProcessEvent implements ShouldQueue
         $result = $ingestor->ingest($project, $payload);
 
         if ($result !== null && ($result->isNewIssue || $result->isRegression)) {
-            $this->alert($result->issue, $result->isRegression);
+            $this->alert($result->issue, $result->isRegression, $result->event);
         }
     }
 
-    protected function alert(Issue $issue, bool $isRegression): void
+    protected function alert(Issue $issue, bool $isRegression, Event $event): void
     {
         if (! config('vedette.alerts.enabled')) {
             return;
@@ -76,7 +77,7 @@ class ProcessEvent implements ShouldQueue
             return;
         }
 
-        Notification::send(User::query()->get(), new IssueAlert($issue, $isRegression));
+        Notification::send(User::query()->get(), new IssueAlert($issue, $isRegression, $event));
     }
 
     /**
