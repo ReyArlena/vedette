@@ -109,7 +109,13 @@ class Fingerprinter
      */
     protected function normaliseFunction(string $function): string
     {
-        $function = preg_replace('/\{closure[^}]*\}/', '{closure}', $function) ?? $function;
+        // PHP 8.4+ names closures "{closure:file.php:12}" and nests them,
+        // e.g. "{closure:{closure:file.php:4}:6}". Collapse innermost first
+        // until no file or line details remain.
+        do {
+            $previous = $function;
+            $function = preg_replace('/\{closure:(?:[^{}]|\{closure\})*\}/', '{closure}', $function) ?? $function;
+        } while ($function !== $previous);
 
         return preg_replace('/class@anonymous[^\s:]*/', 'class@anonymous', $function) ?? $function;
     }

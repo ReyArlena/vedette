@@ -60,6 +60,14 @@ test('closure names are normalised', function () {
         ->toBe(fingerprintOf(exceptionPayload('Error', 'x', $b)));
 });
 
+test('nested closure names are normalised', function () {
+    $a = [['filename' => 'routes/web.php', 'function' => 'Foo::{closure:{closure:/app/routes/web.php:4}:6}', 'in_app' => true]];
+    $b = [['filename' => 'routes/web.php', 'function' => 'Foo::{closure:{closure:/app/routes/web.php:9}:15}', 'in_app' => true]];
+
+    expect(fingerprintOf(exceptionPayload('Error', 'x', $a)))
+        ->toBe(fingerprintOf(exceptionPayload('Error', 'x', $b)));
+});
+
 test('exceptions without frames group on their normalised message', function () {
     expect(fingerprintOf(exceptionPayload('Error', 'User 15 not found', [])))
         ->toBe(fingerprintOf(exceptionPayload('Error', 'User 16 not found', [])))
