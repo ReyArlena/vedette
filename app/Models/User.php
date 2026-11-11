@@ -45,6 +45,15 @@ class User extends Authenticatable implements FilamentUser
         $query->where('receives_alerts', true);
     }
 
+    /**
+     * A fingerprint of the credentials, carried in magic links so that
+     * changing the password or email invalidates every outstanding link.
+     */
+    public function magicLinkVersion(): string
+    {
+        return substr(hash_hmac('sha256', $this->password.'|'.$this->email, (string) config('app.key')), 0, 16);
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return true;

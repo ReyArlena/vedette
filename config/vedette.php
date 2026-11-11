@@ -58,4 +58,15 @@ return [
 
     'retention_days' => (int) env('VEDETTE_RETENTION_DAYS', 30),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Magic links
+    |--------------------------------------------------------------------------
+    |
+    | How long the "View issue" login links in alert emails stay valid.
+    |
+    */
+
+    'magic_link_hours' => (int) env('VEDETTE_MAGIC_LINK_HOURS', 24),
+
 ];

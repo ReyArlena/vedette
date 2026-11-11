@@ -97,7 +97,7 @@ test('the alert email shows the issue, request url and event details', function 
         ->and($html)
         ->toContain('RuntimeException: Stock sync failed')
         ->toContain('href="https://shop.test/checkout"')
-        ->toContain("/admin/issues/{$issue->id}")
+        ->toContain("/magic/issues/{$issue->id}/{$this->users->first()->id}?")
         ->toContain('Tags')->toContain('tenant')->toContain('acme')
         ->toContain('OS')->toContain('Linux')
         ->toContain('Runtime')->toContain('8.5.0')

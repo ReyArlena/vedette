@@ -4,8 +4,10 @@ namespace App\Notifications;
 
 use App\Enums\AlertReason;
 use App\Filament\Resources\Issues\IssueResource;
+use App\Http\Controllers\MagicLinkController;
 use App\Models\Event;
 use App\Models\Issue;
+use App\Models\User;
 use App\Support\EventPresenter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -44,13 +46,13 @@ class IssueAlert extends Notification implements ShouldQueue
         $issue = $this->issue->loadMissing('project:id,name');
         return (new MailMessage)
             ->subject("[{$issue->project->name}] {$this->reason->label()}: ".Str::limit($issue->title, 120))
-            ->view(['html' => 'mail.issue-alert', 'text' => 'mail.issue-alert-text'], $this->viewData());
+            ->view(['html' => 'mail.issue-alert', 'text' => 'mail.issue-alert-text'], $this->viewData($notifiable));
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function viewData(): array
+    public function viewData(?object $notifiable = null): array
     {
         $event = $this->event ?? $this->issue->events()->latest('received_at')->latest('id')->first();
         $presenter = $event ? new EventPresenter($event) : null;
@@ -62,7 +64,10 @@ class IssueAlert extends Notification implements ShouldQueue
             'kind' => $this->reason->label(),
             'color' => $this->reason->color(),
             'detail' => $this->detail,
-            'issueUrl' => IssueResource::getUrl('view', ['record' => $this->issue], panel: 'admin'),
+            // Users get a signed link that logs them in; anyone else the plain URL.
+            'issueUrl' => $notifiable instanceof User
+                ? MagicLinkController::urlFor($this->issue, $notifiable)
+                : IssueResource::getUrl('view', ['record' => $this->issue], panel: 'admin'),
             'requestUrl' => $request['url'] ?? null,
             'requestMethod' => $request['method'] ?? null,
             'requestLink' => $presenter?->linkableRequestUrl(),
