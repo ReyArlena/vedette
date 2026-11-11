@@ -8,7 +8,9 @@ use App\Models\Event;
 use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
+use App\Notifications\IssueAlert;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -152,4 +154,23 @@ test('the issue page never links a non http request url', function () {
     $this->get(IssueResource::getUrl('view', ['record' => $issue]))
         ->assertOk()
         ->assertDontSee('href="javascript:', false);
+});
+
+test('the email button sends the alert for the shown event to you only, ignoring cooldowns', function () {
+    Notification::fake();
+    $colleague = User::factory()->create();
+
+    $issue = Issue::factory()->create();
+    $older = Event::factory()->for($issue)->create(['received_at' => now()->subMinute()]);
+    Event::factory()->for($issue)->create(['received_at' => now()]);
+    cache()->put("vedette:issue-alert:{$issue->id}", true, now()->addHour());
+
+    Livewire::test(ViewIssue::class, ['record' => $issue->getRouteKey()])
+        ->call('showEvent', $older->id)
+        ->callAction('email')
+        ->callAction('email');
+
+    Notification::assertSentToTimes(auth()->user(), IssueAlert::class, 2);
+    Notification::assertSentTo(auth()->user(), IssueAlert::class, fn ($alert) => $alert->event->is($older));
+    Notification::assertNotSentTo($colleague, IssueAlert::class);
 });

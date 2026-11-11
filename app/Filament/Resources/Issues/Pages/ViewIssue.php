@@ -2,16 +2,20 @@
 
 namespace App\Filament\Resources\Issues\Pages;
 
+use App\Enums\AlertReason;
 use App\Enums\IssueStatus;
 use App\Filament\Resources\Issues\IssueResource;
 use App\Models\Event;
 use App\Models\Issue;
+use App\Notifications\IssueAlert;
 use App\Support\EventPresenter;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification as FilamentNotification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 
@@ -134,6 +138,18 @@ class ViewIssue extends ViewRecord
                 ->color('gray')
                 ->visible(fn (): bool => $this->record->status !== IssueStatus::Unresolved)
                 ->action(fn () => $this->record->unresolve()),
+            Action::make('email')
+                ->icon(Heroicon::OutlinedEnvelope)
+                ->color('gray')
+                ->tooltip('Send yourself the alert email for the event shown, ignoring cooldowns')
+                ->action(function (): void {
+                    Notification::sendNow(auth()->user(), new IssueAlert($this->record, AlertReason::NewIssue, $this->currentEvent));
+
+                    FilamentNotification::make()
+                        ->title('Alert email sent to '.auth()->user()->email)
+                        ->success()
+                        ->send();
+                }),
             DeleteAction::make(),
         ];
     }
