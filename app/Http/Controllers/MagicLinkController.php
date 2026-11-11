@@ -14,10 +14,11 @@ use Illuminate\Support\Facades\URL;
 /**
  * Signed links in alert emails that log the recipient in and open the issue.
  *
- * A link only ever logs in the user it was made for, expires, and stops
- * working when that user's password or email changes. An invalid or expired
- * link opens the issue if you are already signed in, otherwise it goes to
- * the normal login page and then on to the issue.
+ * Anyone already signed in just goes to the issue on their own account,
+ * whoever the link was made for and whether or not it is still valid.
+ * Otherwise a link only ever logs in the user it was made for, expires, and
+ * stops working when that user's password or email changes; an invalid or
+ * expired link goes to the normal login page and then on to the issue.
  */
 class MagicLinkController extends Controller
 {
@@ -25,20 +26,19 @@ class MagicLinkController extends Controller
     {
         $issueUrl = IssueResource::getUrl('view', ['record' => $issue], panel: 'admin');
 
+        if (Auth::guard($this->guard())->check()) {
+            return redirect()->to($issueUrl);
+        }
+
         $isValid = $request->hasValidSignature()
             && hash_equals($user->magicLinkVersion(), (string) $request->query('v'));
 
         if (! $isValid) {
-            // Already signed in: an expired link still just opens the issue.
-            return Auth::guard($this->guard())->check()
-                ? redirect()->to($issueUrl)
-                : $this->toLogin($issueUrl);
+            return $this->toLogin($issueUrl);
         }
 
-        if (! Auth::guard($this->guard())->user()?->is($user)) {
-            Auth::guard($this->guard())->login($user);
-            $request->session()->regenerate();
-        }
+        Auth::guard($this->guard())->login($user);
+        $request->session()->regenerate();
 
         return redirect()->to($issueUrl);
     }

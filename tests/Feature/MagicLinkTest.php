@@ -86,3 +86,13 @@ test('an invalid link never switches you to another account', function () {
 
     $this->assertAuthenticatedAs($this->user);
 });
+
+test('a valid link for another user keeps you on your own account', function () {
+    $colleague = User::factory()->create();
+
+    $this->actingAs($this->user)
+        ->get(MagicLinkController::urlFor($this->issue, $colleague))
+        ->assertRedirect($this->issueUrl);
+
+    $this->assertAuthenticatedAs($this->user);
+});
