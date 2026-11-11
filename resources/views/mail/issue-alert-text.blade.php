@@ -1,6 +1,9 @@
 {!! $kind !!} in {!! $issue->project->name !!}
 
 {!! $issue->title !!}
+@if ($detail)
+{!! $detail !!}
+@endif
 @if ($issue->culprit)
 {!! $issue->culprit !!}
 @endif

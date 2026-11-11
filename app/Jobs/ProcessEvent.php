@@ -3,15 +3,10 @@
 namespace App\Jobs;
 
 use App\Ingest\EventIngestor;
-use App\Models\Event;
-use App\Models\Issue;
 use App\Models\Project;
-use App\Models\User;
-use App\Notifications\IssueAlert;
+use App\Support\AlertDispatcher;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Notification;
 
 /**
  * Stores one event received by the ingest endpoint. Exceptions thrown here
@@ -40,7 +35,7 @@ class ProcessEvent implements ShouldQueue
         $this->onQueue(config('vedette.ingest.queue'));
     }
 
-    public function handle(EventIngestor $ingestor): void
+    public function handle(EventIngestor $ingestor, AlertDispatcher $alerts): void
     {
         $project = Project::query()->find($this->projectId);
 
@@ -60,24 +55,9 @@ class ProcessEvent implements ShouldQueue
 
         $result = $ingestor->ingest($project, $payload);
 
-        if ($result !== null && ($result->isNewIssue || $result->isRegression)) {
-            $this->alert($result->issue, $result->isRegression, $result->event);
+        if ($result !== null) {
+            $alerts->handle($result);
         }
-    }
-
-    protected function alert(Issue $issue, bool $isRegression, Event $event): void
-    {
-        if (! config('vedette.alerts.enabled')) {
-            return;
-        }
-
-        $throttleKey = "vedette:issue-alert:{$issue->id}";
-
-        if (! Cache::add($throttleKey, true, now()->addMinutes(config('vedette.alerts.throttle_minutes')))) {
-            return;
-        }
-
-        Notification::send(User::query()->receivingAlerts()->get(), new IssueAlert($issue, $isRegression, $event));
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\AlertReason;
 use App\Filament\Resources\Issues\IssueResource;
 use App\Models\Event;
 use App\Models\Issue;
@@ -13,7 +14,7 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
 /**
- * Sent when an issue is seen for the first time or comes back after being resolved.
+ * Sent when an issue is new, comes back after being resolved, or spikes.
  */
 class IssueAlert extends Notification implements ShouldQueue
 {
@@ -21,11 +22,13 @@ class IssueAlert extends Notification implements ShouldQueue
 
     /**
      * @param  Event|null  $event  The event that triggered the alert; defaults to the issue's latest.
+     * @param  string|null  $detail  Extra context shown under the title, e.g. "12 events in the last 10 minutes".
      */
     public function __construct(
         public Issue $issue,
-        public bool $isRegression = false,
+        public AlertReason $reason = AlertReason::NewIssue,
         public ?Event $event = null,
+        public ?string $detail = null,
     ) {}
 
     /**
@@ -39,17 +42,15 @@ class IssueAlert extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $issue = $this->issue->loadMissing('project:id,name');
-        $kind = $this->isRegression ? 'Regression' : 'New issue';
-
         return (new MailMessage)
-            ->subject("[{$issue->project->name}] {$kind}: ".Str::limit($issue->title, 120))
-            ->view(['html' => 'mail.issue-alert', 'text' => 'mail.issue-alert-text'], $this->viewData($kind));
+            ->subject("[{$issue->project->name}] {$this->reason->label()}: ".Str::limit($issue->title, 120))
+            ->view(['html' => 'mail.issue-alert', 'text' => 'mail.issue-alert-text'], $this->viewData());
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function viewData(string $kind): array
+    public function viewData(): array
     {
         $event = $this->event ?? $this->issue->events()->latest('received_at')->latest('id')->first();
         $presenter = $event ? new EventPresenter($event) : null;
@@ -58,7 +59,9 @@ class IssueAlert extends Notification implements ShouldQueue
 
         return [
             'issue' => $this->issue,
-            'kind' => $kind,
+            'kind' => $this->reason->label(),
+            'color' => $this->reason->color(),
+            'detail' => $this->detail,
             'issueUrl' => IssueResource::getUrl('view', ['record' => $this->issue], panel: 'admin'),
             'requestUrl' => $request['url'] ?? null,
             'requestMethod' => $request['method'] ?? null,

@@ -1,14 +1,18 @@
 <?php
 
+use App\Enums\AlertReason;
+use App\Jobs\CheckIssueSpike;
 use App\Models\Event;
 use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
 use App\Notifications\IssueAlert;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Notification::fake();
+    Queue::fake([CheckIssueSpike::class]);
 
     $this->project = Project::factory()->create();
     $this->users = User::factory()->count(2)->create();
@@ -26,7 +30,7 @@ function sameFailure(): RuntimeException
 test('users are alerted about a new issue', function () {
     postEnvelope($this->project, sentryEnvelope($this->project, sameFailure()))->assertOk();
 
-    Notification::assertSentTo($this->users, IssueAlert::class, fn (IssueAlert $alert) => ! $alert->isRegression);
+    Notification::assertSentTo($this->users, IssueAlert::class, fn (IssueAlert $alert) => $alert->reason === AlertReason::NewIssue);
 });
 
 test('repeat events of an open issue do not alert again', function () {
@@ -43,7 +47,7 @@ test('a regression alerts once the throttle window has passed', function () {
     $this->travel(61)->minutes();
     postEnvelope($this->project, sentryEnvelope($this->project, sameFailure()))->assertOk();
 
-    Notification::assertSentTo($this->users->first(), IssueAlert::class, fn (IssueAlert $alert) => $alert->isRegression);
+    Notification::assertSentTo($this->users->first(), IssueAlert::class, fn (IssueAlert $alert) => $alert->reason === AlertReason::Regression);
     Notification::assertSentToTimes($this->users->first(), IssueAlert::class, 2);
 });
 

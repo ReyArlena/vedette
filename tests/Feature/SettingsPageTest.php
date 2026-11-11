@@ -1,0 +1,68 @@
+<?php
+
+use App\Filament\Pages\Settings as SettingsPage;
+use App\Models\User;
+use App\Support\Settings;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->actingAs(User::factory()->create());
+});
+
+test('settings fall back to config defaults', function () {
+    $settings = app(Settings::class);
+
+    expect($settings->alertsEnabled())->toBeTrue()
+        ->and($settings->alertCooldownMinutes())->toBe(60)
+        ->and($settings->spikeThreshold())->toBe(5)
+        ->and($settings->spikeWindowMinutes())->toBe(10)
+        ->and($settings->spikeMuteMinutes())->toBe(60);
+});
+
+test('the settings page shows current values', function () {
+    $this->get(SettingsPage::getUrl())->assertOk()->assertSee('Spike protection');
+
+    Livewire::test(SettingsPage::class)
+        ->assertSchemaStateSet([
+            'alerts_enabled' => true,
+            'spike_threshold' => 5,
+        ]);
+});
+
+test('settings can be saved', function () {
+    Livewire::test(SettingsPage::class)
+        ->fillForm([
+            'cooldown_minutes' => 30,
+            'spike_threshold' => 20,
+            'spike_window_minutes' => 5,
+            'spike_mute_minutes' => 120,
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $settings = app(Settings::class);
+
+    expect($settings->alertCooldownMinutes())->toBe(30)
+        ->and($settings->spikeThreshold())->toBe(20)
+        ->and($settings->spikeWindowMinutes())->toBe(5)
+        ->and($settings->spikeMuteMinutes())->toBe(120);
+});
+
+test('turning alerts off keeps the other saved values', function () {
+    app(Settings::class)->setMany(['alerts.spike.threshold' => 25]);
+
+    Livewire::test(SettingsPage::class)
+        ->fillForm(['alerts_enabled' => false])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->alertsEnabled())->toBeFalse()
+        ->and(app(Settings::class)->spikeThreshold())->toBe(25);
+});
+
+test('settings are validated', function () {
+    Livewire::test(SettingsPage::class)
+        ->fillForm(['spike_threshold' => 1, 'cooldown_minutes' => 0])
+        ->call('save')
+        ->assertHasFormErrors(['spike_threshold', 'cooldown_minutes']);
+});

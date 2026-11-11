@@ -8,11 +8,15 @@
 </head>
 <body style="margin: 0; padding: 24px; background: #ffffff; color: #18181b; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5;">
     <div style="max-width: 640px;">
-        <p style="margin: 0 0 4px; color: {{ $kind === 'Regression' ? '#b45309' : '#dc2626' }}; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;">
+        <p style="margin: 0 0 4px; color: {{ $color }}; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;">
             {{ $kind }} in {{ $issue->project->name }}
         </p>
 
         <h1 style="margin: 0 0 8px; font-size: 18px; font-weight: 600; word-break: break-word;">{{ $issue->title }}</h1>
+
+        @if ($detail)
+            <p style="margin: 0 0 8px; font-weight: 600;">{{ $detail }}</p>
+        @endif
 
         @if ($issue->culprit)
             <p style="margin: 0 0 4px; color: #52525b; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all;">{{ $issue->culprit }}</p>
