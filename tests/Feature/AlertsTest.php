@@ -55,6 +55,15 @@ test('a flapping issue alerts at most once per throttle window', function () {
     Notification::assertSentToTimes($this->users->first(), IssueAlert::class, 1);
 });
 
+test('users who opted out are not alerted', function () {
+    $optedOut = User::factory()->create(['receives_alerts' => false]);
+
+    postEnvelope($this->project, sentryEnvelope($this->project, sameFailure()))->assertOk();
+
+    Notification::assertSentTo($this->users, IssueAlert::class);
+    Notification::assertNotSentTo($optedOut, IssueAlert::class);
+});
+
 test('alerts can be turned off', function () {
     config(['vedette.alerts.enabled' => false]);
 

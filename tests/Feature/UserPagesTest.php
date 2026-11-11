@@ -91,3 +91,14 @@ test('you cannot delete your own account', function () {
 
     expect(User::query()->whereKey($this->me->id)->exists())->toBeTrue();
 });
+
+test('email alerts can be switched off for a user', function () {
+    $user = User::factory()->create();
+
+    Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+        ->fillForm(['receives_alerts' => false])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($user->fresh()->receives_alerts)->toBeFalse();
+});

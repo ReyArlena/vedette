@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
 
 class UserForm
@@ -37,6 +38,10 @@ class UserForm
                     ->revealable()
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->dehydrated(false),
+                Toggle::make('receives_alerts')
+                    ->label('Email alerts')
+                    ->helperText('Email this user when an issue is new or comes back after being resolved.')
+                    ->default(true),
             ]);
     }
 }

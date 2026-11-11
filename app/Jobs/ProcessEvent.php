@@ -77,7 +77,7 @@ class ProcessEvent implements ShouldQueue
             return;
         }
 
-        Notification::send(User::query()->get(), new IssueAlert($issue, $isRegression, $event));
+        Notification::send(User::query()->receivingAlerts()->get(), new IssueAlert($issue, $isRegression, $event));
     }
 
     /**
