@@ -28,6 +28,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName('Vedette')
             ->spa()
+            ->darkMode(true, isForced: true)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
             ->colors([

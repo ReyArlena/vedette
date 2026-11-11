@@ -174,3 +174,11 @@ test('the email button sends the alert for the shown event to you only, ignoring
     Notification::assertSentTo(auth()->user(), IssueAlert::class, fn ($alert) => $alert->event->is($older));
     Notification::assertNotSentTo($colleague, IssueAlert::class);
 });
+
+test('the panel is always dark with no theme switcher', function () {
+    $this->get(IssueResource::getUrl('index'))
+        ->assertOk()
+        ->assertSee('<html', false)
+        ->assertSeeInOrder(['<html', 'class="', 'dark'], false)
+        ->assertDontSee('theme-switcher', false);
+});
