@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Filament\Resources\Users\Tables;
+
+use App\Models\User;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+
+class UsersTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('name')
+                    ->searchable()
+                    ->sortable()
+                    ->weight('medium')
+                    ->description(fn (User $record): ?string => $record->is(auth()->user()) ? 'You' : null),
+                TextColumn::make('email')
+                    ->label('Email address')
+                    ->searchable()
+                    ->sortable()
+                    ->copyable(),
+                TextColumn::make('created_at')
+                    ->label('Added')
+                    ->since()
+                    ->dateTimeTooltip()
+                    ->sortable(),
+            ])
+            ->defaultSort('name')
+            // Nobody can select (and so bulk delete) their own account.
+            ->checkIfRecordIsSelectableUsing(fn (User $record): bool => ! $record->is(auth()->user()))
+            ->recordActions([
+                EditAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+}
