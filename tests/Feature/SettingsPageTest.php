@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Pages\Horizon as HorizonPage;
 use App\Filament\Pages\Settings as SettingsPage;
 use App\Models\User;
 use App\Support\Settings;
@@ -65,4 +66,13 @@ test('settings are validated', function () {
         ->fillForm(['spike_threshold' => 1, 'cooldown_minutes' => 0])
         ->call('save')
         ->assertHasFormErrors(['spike_threshold', 'cooldown_minutes']);
+});
+
+test('the horizon page embeds the horizon dashboard without taking its url', function () {
+    expect(HorizonPage::getUrl())->not->toEndWith('/horizon');
+
+    $this->get(HorizonPage::getUrl())
+        ->assertOk()
+        ->assertSee('<iframe', false)
+        ->assertSee('src="'.url('horizon').'"', false);
 });
