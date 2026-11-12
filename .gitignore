@@ -1,8 +1,8 @@
+.env*
+!.env*.encrypted
+!.env.example
 *.log
 .DS_Store
-.env
-.env.backup
-.env.production
 .phpactor.json
 .phpunit.result.cache
 /.codex
@@ -28,4 +28,3 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
-.env.before_lerd
