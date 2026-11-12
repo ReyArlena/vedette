@@ -23,6 +23,8 @@ class IssueResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBugAnt;
 
+    protected static ?int $globalSearchSort = 2;
+
     protected static ?string $recordTitleAttribute = 'title';
 
     protected static ?int $navigationSort = 1;

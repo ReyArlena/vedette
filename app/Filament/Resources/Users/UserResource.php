@@ -20,6 +20,8 @@ class UserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
+    protected static ?int $globalSearchSort = 3;
+
     protected static ?string $recordTitleAttribute = 'name';
 
     protected static ?int $navigationSort = 3;

@@ -7,6 +7,7 @@ use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -48,4 +49,15 @@ test('the project key can be rotated', function () {
         ->callAction('rotateKey');
 
     expect($project->fresh()->public_key)->not->toBe($oldKey);
+});
+
+test('global search lists projects before issues', function () {
+    Issue::factory()->create(['title' => 'Checkout failed']);
+    Project::factory()->create(['name' => 'Checkout']);
+
+    $categories = array_keys(
+        Filament::getGlobalSearchProvider()->getResults('Checkout')->getCategories()->all()
+    );
+
+    expect($categories)->toBe(['projects', 'issues']);
 });

@@ -23,6 +23,8 @@ class ProjectResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    protected static ?int $globalSearchSort = 1;
+
     protected static ?string $recordTitleAttribute = 'name';
 
     protected static ?int $navigationSort = 2;
