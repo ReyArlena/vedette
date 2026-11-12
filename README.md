@@ -25,4 +25,4 @@ Vedette reports its own errors to itself. With `APP_ENV=local`:
 - Visit `/_test/errors/{type}` to throw a test error (`exception`, `nested`, `division`, `type-error`, `message`, `job`)
 - Or run `php artisan vedette:test-event`
 
-The events appear under the Vedette project in the admin panel at `/admin`.
+The events appear under the Vedette project in the panel at the site root.

@@ -20,7 +20,7 @@ beforeEach(function () {
 test('guests are sent to the login page', function () {
     auth()->logout();
 
-    $this->get(IssueResource::getUrl('index'))->assertRedirect('/admin/login');
+    $this->get(IssueResource::getUrl('index'))->assertRedirect('/login');
 });
 
 test('the issue list shows unresolved issues by default', function () {

@@ -27,7 +27,7 @@ test('an expired link sends you to login and then to the issue', function () {
 
     $this->travel(25)->hours();
 
-    $this->get($url)->assertRedirect('/admin/login');
+    $this->get($url)->assertRedirect('/login');
     $this->assertGuest();
     expect(session('url.intended'))->toBe($this->issueUrl);
 });
@@ -36,7 +36,7 @@ test('a tampered link does not log anyone in', function () {
     $other = User::factory()->create();
     $url = MagicLinkController::urlFor($this->issue, $this->user);
 
-    $this->get(str_replace("/{$this->user->id}?", "/{$other->id}?", $url))->assertRedirect('/admin/login');
+    $this->get(str_replace("/{$this->user->id}?", "/{$other->id}?", $url))->assertRedirect('/login');
 
     $this->assertGuest();
 });
@@ -46,13 +46,13 @@ test('changing the password invalidates outstanding links', function () {
 
     $this->user->update(['password' => 'a-brand-new-password']);
 
-    $this->get($url)->assertRedirect('/admin/login');
+    $this->get($url)->assertRedirect('/login');
     $this->assertGuest();
 });
 
 test('a link without a signature is rejected', function () {
     $this->get("/magic/issues/{$this->issue->id}/{$this->user->id}?v={$this->user->magicLinkVersion()}")
-        ->assertRedirect('/admin/login');
+        ->assertRedirect('/login');
 
     $this->assertGuest();
 });
