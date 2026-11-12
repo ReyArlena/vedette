@@ -182,3 +182,9 @@ test('the panel is always dark with no theme switcher', function () {
         ->assertSeeInOrder(['<html', 'class="', 'dark'], false)
         ->assertDontSee('theme-switcher', false);
 });
+
+test('the sidebar links to horizon in a new tab', function () {
+    $this->get(IssueResource::getUrl('index'))
+        ->assertOk()
+        ->assertSeeInOrder(['href="'.url('horizon').'"', 'target="_blank"'], false);
+});
