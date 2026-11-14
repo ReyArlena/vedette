@@ -41,3 +41,17 @@ test('issues can still be opened from the list', function () {
     Livewire::test(ListIssues::class)
         ->assertTableActionHasUrl('view', route('filament.admin.resources.issues.view', $issue), $issue);
 });
+
+test('row actions name what they act on', function () {
+    Issue::factory()->create();
+
+    $labels = fn (string $component): array => collect(Livewire::test($component)->instance()->getTable()->getRecordActions()[0]->getActions())
+        ->map(fn ($action) => $action->getLabel())
+        ->values()
+        ->all();
+
+    expect($labels(ListProjects::class))->toBe(['View project', 'View issues', 'Edit project'])
+        ->and($labels(ListUsers::class))->toBe(['Edit user'])
+        ->and($labels(ListIssues::class))->toContain('View issue')
+        ->and($labels(TopIssues::class))->toBe(['View issue']);
+});

@@ -15,6 +15,7 @@ class EditUser extends EditRecord
     {
         return [
             DeleteAction::make()
+                ->label('Delete user')
                 ->hidden(fn (User $record): bool => $record->is(auth()->user())),
         ];
     }

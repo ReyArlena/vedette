@@ -48,14 +48,14 @@ class ProjectsTable
             ->actionsColumnLabel('Actions')
             ->recordActions([
                 ActionGroup::make([
-                    ViewAction::make(),
+                    ViewAction::make()->label('View project'),
                     Action::make('issues')
                         ->label('View issues')
                         ->icon(Heroicon::OutlinedBugAnt)
                         ->url(fn (Project $record): string => IssueResource::getUrl('index', [
                             'filters' => ['project_id' => ['value' => $record->id]],
                         ])),
-                    EditAction::make(),
+                    EditAction::make()->label('Edit project'),
                 ])
                     ->label('Actions')
                     ->button()

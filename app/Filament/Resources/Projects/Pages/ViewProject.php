@@ -42,7 +42,7 @@ class ViewProject extends ViewRecord
 
                     Notification::make()->title('Key rotated')->success()->send();
                 }),
-            EditAction::make(),
+            EditAction::make()->label('Edit project'),
         ];
     }
 }

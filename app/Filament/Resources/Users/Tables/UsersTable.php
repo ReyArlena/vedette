@@ -43,7 +43,7 @@ class UsersTable
             ->actionsColumnLabel('Actions')
             ->recordActions([
                 ActionGroup::make([
-                    EditAction::make(),
+                    EditAction::make()->label('Edit user'),
                 ])
                     ->label('Actions')
                     ->button()

@@ -56,6 +56,7 @@ class TopIssues extends TableWidget
             ->recordActions([
                 ActionGroup::make([
                     Action::make('view')
+                        ->label('View issue')
                         ->icon(Heroicon::OutlinedEye)
                         ->url(fn (Issue $record): string => IssueResource::getUrl('view', ['record' => $record])),
                 ])

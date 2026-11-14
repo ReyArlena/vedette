@@ -80,7 +80,7 @@ class IssuesTable
             ->actionsColumnLabel('Actions')
             ->recordActions([
                 ActionGroup::make([
-                    ViewAction::make(),
+                    ViewAction::make()->label('View issue'),
                     Action::make('resolve')
                         ->icon(Heroicon::OutlinedCheckCircle)
                         ->color('success')

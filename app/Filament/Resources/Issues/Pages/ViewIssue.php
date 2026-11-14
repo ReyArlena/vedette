@@ -139,6 +139,7 @@ class ViewIssue extends ViewRecord
                 ->visible(fn (): bool => $this->record->status !== IssueStatus::Unresolved)
                 ->action(fn () => $this->record->unresolve()),
             Action::make('email')
+                ->label('Email me')
                 ->icon(Heroicon::OutlinedEnvelope)
                 ->color('gray')
                 ->tooltip('Send yourself the alert email for the event shown, ignoring cooldowns')
@@ -150,7 +151,7 @@ class ViewIssue extends ViewRecord
                         ->success()
                         ->send();
                 }),
-            DeleteAction::make(),
+            DeleteAction::make()->label('Delete issue'),
         ];
     }
 }
