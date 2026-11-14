@@ -188,3 +188,9 @@ test('the sidebar links to horizon in a new tab', function () {
         ->assertOk()
         ->assertSeeInOrder(['href="'.url('horizon').'"', 'target="_blank"'], false);
 });
+
+test('the sidebar is grouped into monitoring and platform sections', function () {
+    $this->get(IssueResource::getUrl('index'))
+        ->assertOk()
+        ->assertSeeInOrder(['Dashboard', 'Monitoring', 'Projects', 'Issues', 'Platform', 'Horizon', 'Settings', 'Users']);
+});

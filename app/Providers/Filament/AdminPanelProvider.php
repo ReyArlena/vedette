@@ -37,10 +37,12 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->navigationItems([
                 NavigationItem::make('Horizon')
+                    ->group('Platform')
                     ->icon(Heroicon::OutlinedQueueList)
                     ->url(fn (): string => url(config('horizon.path')), shouldOpenInNewTab: true)
-                    ->sort(9),
+                    ->sort(1),
             ])
+            ->navigationGroups(['Monitoring', 'Platform'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
