@@ -32,6 +32,12 @@ class ProjectForm
                     ->default('php')
                     ->required()
                     ->native(false),
+                TextInput::make('repository')
+                    ->label('Git repository')
+                    ->placeholder('owner/repository')
+                    ->helperText('Optional. Used later to link issues to the code.')
+                    ->maxLength(255)
+                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? trim($state) : null),
             ]);
     }
 }

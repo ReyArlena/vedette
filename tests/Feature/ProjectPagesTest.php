@@ -61,3 +61,24 @@ test('global search lists projects before issues', function () {
 
     expect($categories)->toBe(['projects', 'issues']);
 });
+
+test('a project can store an optional git repository', function () {
+    Livewire::test(CreateProject::class)
+        ->fillForm(['name' => 'Storefront', 'platform' => 'php', 'repository' => '  owner/storefront  '])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $project = Project::query()->sole();
+    expect($project->repository)->toBe('owner/storefront');
+
+    $this->get(ProjectResource::getUrl('view', ['record' => $project]))->assertSee('owner/storefront');
+});
+
+test('the git repository can be left blank', function () {
+    Livewire::test(CreateProject::class)
+        ->fillForm(['name' => 'Storefront', 'platform' => 'php', 'repository' => ''])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Project::query()->sole()->repository)->toBeNull();
+});

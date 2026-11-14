@@ -37,6 +37,10 @@ class ProjectInfolist
                         TextEntry::make('platform')
                             ->formatStateUsing(fn (string $state): string => ProjectForm::PLATFORMS[$state] ?? $state)
                             ->badge(),
+                        TextEntry::make('repository')
+                            ->label('Git repository')
+                            ->fontFamily(FontFamily::Mono)
+                            ->placeholder('-'),
                         TextEntry::make('unresolved_issues_count')
                             ->label('Unresolved issues')
                             ->numeric(),

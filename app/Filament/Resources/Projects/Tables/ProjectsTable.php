@@ -11,6 +11,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Support\Enums\FontFamily;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -30,6 +31,12 @@ class ProjectsTable
                     ->formatStateUsing(fn (string $state): string => ProjectForm::PLATFORMS[$state] ?? $state)
                     ->badge()
                     ->color('gray'),
+                TextColumn::make('repository')
+                    ->label('Git repository')
+                    ->fontFamily(FontFamily::Mono)
+                    ->placeholder('-')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('unresolved_issues_count')
                     ->label('Unresolved')
                     ->numeric()
