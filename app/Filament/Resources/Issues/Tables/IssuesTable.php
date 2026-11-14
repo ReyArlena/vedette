@@ -6,9 +6,11 @@ use App\Enums\IssueStatus;
 use App\Enums\Level;
 use App\Models\Issue;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\ViewAction;
 use Filament\Support\Enums\FontFamily;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -73,28 +75,30 @@ class IssuesTable
             ])
             ->persistFiltersInSession()
             ->poll('30s')
+            ->recordUrl(null)
+            ->recordAction(null)
+            ->actionsColumnLabel('Actions')
             ->recordActions([
-                Action::make('resolve')
-                    ->icon(Heroicon::OutlinedCheckCircle)
-                    ->iconButton()
-                    ->tooltip('Resolve')
-                    ->color('success')
-                    ->visible(fn (Issue $record): bool => $record->status !== IssueStatus::Resolved)
-                    ->action(fn (Issue $record) => $record->resolve()),
-                Action::make('ignore')
-                    ->icon(Heroicon::OutlinedEyeSlash)
-                    ->iconButton()
-                    ->tooltip('Ignore')
-                    ->color('gray')
-                    ->visible(fn (Issue $record): bool => $record->status === IssueStatus::Unresolved)
-                    ->action(fn (Issue $record) => $record->ignore()),
-                Action::make('unresolve')
-                    ->icon(Heroicon::OutlinedArrowUturnLeft)
-                    ->iconButton()
-                    ->tooltip('Mark unresolved')
-                    ->color('gray')
-                    ->visible(fn (Issue $record): bool => $record->status !== IssueStatus::Unresolved)
-                    ->action(fn (Issue $record) => $record->unresolve()),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    Action::make('resolve')
+                        ->icon(Heroicon::OutlinedCheckCircle)
+                        ->color('success')
+                        ->visible(fn (Issue $record): bool => $record->status !== IssueStatus::Resolved)
+                        ->action(fn (Issue $record) => $record->resolve()),
+                    Action::make('ignore')
+                        ->icon(Heroicon::OutlinedEyeSlash)
+                        ->visible(fn (Issue $record): bool => $record->status === IssueStatus::Unresolved)
+                        ->action(fn (Issue $record) => $record->ignore()),
+                    Action::make('unresolve')
+                        ->label('Mark unresolved')
+                        ->icon(Heroicon::OutlinedArrowUturnLeft)
+                        ->visible(fn (Issue $record): bool => $record->status !== IssueStatus::Unresolved)
+                        ->action(fn (Issue $record) => $record->unresolve()),
+                ])
+                    ->label('Actions')
+                    ->button()
+                    ->color('gray'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -5,6 +5,9 @@ namespace App\Filament\Widgets;
 use App\Filament\Resources\Issues\IssueResource;
 use App\Models\Event;
 use App\Models\Issue;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -47,7 +50,19 @@ class TopIssues extends TableWidget
             ->poll('60s')
             ->emptyStateHeading('No events in the last 24 hours')
             ->emptyStateIcon('heroicon-o-check-circle')
-            ->recordUrl(fn (Issue $record): string => IssueResource::getUrl('view', ['record' => $record]))
+            ->recordUrl(null)
+            ->recordAction(null)
+            ->actionsColumnLabel('Actions')
+            ->recordActions([
+                ActionGroup::make([
+                    Action::make('view')
+                        ->icon(Heroicon::OutlinedEye)
+                        ->url(fn (Issue $record): string => IssueResource::getUrl('view', ['record' => $record])),
+                ])
+                    ->label('Actions')
+                    ->button()
+                    ->color('gray'),
+            ])
             ->columns([
                 TextColumn::make('level')->badge(),
                 TextColumn::make('title')

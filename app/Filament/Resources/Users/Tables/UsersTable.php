@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Tables;
 
 use App\Models\User;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -37,8 +38,16 @@ class UsersTable
             ->defaultSort('name')
             // Nobody can select (and so bulk delete) their own account.
             ->checkIfRecordIsSelectableUsing(fn (User $record): bool => ! $record->is(auth()->user()))
+            ->recordUrl(null)
+            ->recordAction(null)
+            ->actionsColumnLabel('Actions')
             ->recordActions([
-                EditAction::make(),
+                ActionGroup::make([
+                    EditAction::make(),
+                ])
+                    ->label('Actions')
+                    ->button()
+                    ->color('gray'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
