@@ -13,11 +13,16 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 use Illuminate\Support\Str;
 
 /**
  * Sent when an issue is new, comes back after being resolved, or spikes.
+ *
+ * Queued: if the issue, its project or the recipient is deleted before the
+ * email goes out, the job is dropped instead of failing.
  */
+#[DeleteWhenMissingModels]
 class IssueAlert extends Notification implements ShouldQueue
 {
     use Queueable;
