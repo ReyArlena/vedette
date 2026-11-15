@@ -12,13 +12,14 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password', 'receives_alerts'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -37,6 +38,13 @@ class User extends Authenticatable implements FilamentUser
     /**
      * Every user is an administrator for now; there are no roles yet.
      */
+    protected static function booted(): void
+    {
+        // API tokens are a polymorphic relation with no foreign key, so the
+        // database cannot cascade them; remove them with the user.
+        static::deleting(fn (User $user) => $user->tokens()->delete());
+    }
+
     /**
      * @param  Builder<User>  $query
      */

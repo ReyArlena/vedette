@@ -14,5 +14,5 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::post('{project}/envelope', [IngestController::class, 'envelope'])->name('ingest.envelope');
-Route::post('{project}/store', [IngestController::class, 'store'])->name('ingest.store');
+Route::post('{project}/envelope', [IngestController::class, 'envelope'])->whereNumber('project')->name('ingest.envelope');
+Route::post('{project}/store', [IngestController::class, 'store'])->whereNumber('project')->name('ingest.store');
