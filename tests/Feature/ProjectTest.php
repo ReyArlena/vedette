@@ -11,10 +11,10 @@ test('a new project gets a public key and a slug', function () {
         ->and($project->slug)->toBe('my-shop');
 });
 
-test('slugs stay unique when names collide', function () {
+test('slugs stay unique when different names make the same slug', function () {
     Project::factory()->create(['name' => 'Shop']);
 
-    $second = Project::factory()->create(['name' => 'Shop']);
+    $second = Project::factory()->create(['name' => 'Shop!']);
 
     expect($second->slug)->toBe('shop-2');
 });

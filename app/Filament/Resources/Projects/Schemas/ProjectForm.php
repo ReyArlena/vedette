@@ -26,6 +26,7 @@ class ProjectForm
                 TextInput::make('name')
                     ->required()
                     ->maxLength(255)
+                    ->unique(ignoreRecord: true)
                     ->autofocus(),
                 Select::make('platform')
                     ->options(self::PLATFORMS)
