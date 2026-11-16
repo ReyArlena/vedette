@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Projects\Tables;
 use App\Filament\Resources\Issues\IssueResource;
 use App\Filament\Resources\Projects\Schemas\ProjectForm;
 use App\Models\Project;
+use App\Support\ProjectLookup;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -15,6 +16,7 @@ use Filament\Support\Enums\FontFamily;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class ProjectsTable
 {
@@ -23,7 +25,8 @@ class ProjectsTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->searchable()
+                    // Matches name, slug, repository, or a pasted DSN or key.
+                    ->searchable(query: fn (Builder $query, string $search): Builder => app(ProjectLookup::class)->filter($query, $search))
                     ->sortable()
                     ->weight('medium')
                     ->description(fn (Project $record): string => $record->slug),
@@ -35,7 +38,6 @@ class ProjectsTable
                     ->label('Git repository')
                     ->fontFamily(FontFamily::Mono)
                     ->placeholder('-')
-                    ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('unresolved_issues_count')
                     ->label('Unresolved')

@@ -10,12 +10,14 @@ use App\Filament\Resources\Projects\Schemas\ProjectForm;
 use App\Filament\Resources\Projects\Schemas\ProjectInfolist;
 use App\Filament\Resources\Projects\Tables\ProjectsTable;
 use App\Models\Project;
+use App\Support\ProjectLookup;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class ProjectResource extends Resource
@@ -46,6 +48,22 @@ class ProjectResource extends Resource
                 'issues as unresolved_issues_count' => fn (Builder $query) => $query->unresolved(),
             ])
             ->withMax('issues', 'last_seen');
+    }
+
+    /**
+     * Global search matches name, slug, repository, or a pasted DSN or key.
+     */
+    protected static function applyGlobalSearchAttributeConstraints(Builder $query, string $search): void
+    {
+        app(ProjectLookup::class)->filter($query, $search);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return array_filter(['Repository' => $record->repository]);
     }
 
     public static function form(Schema $schema): Schema

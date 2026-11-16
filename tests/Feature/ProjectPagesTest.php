@@ -82,3 +82,41 @@ test('the git repository can be left blank', function () {
 
     expect(Project::query()->sole()->repository)->toBeNull();
 });
+
+test('project names must be unique', function () {
+    Project::factory()->create(['name' => 'Storefront']);
+
+    Livewire::test(CreateProject::class)
+        ->fillForm(['name' => 'Storefront', 'platform' => 'php'])
+        ->call('create')
+        ->assertHasFormErrors(['name' => 'unique']);
+});
+
+test('a project can be saved with its own name unchanged', function () {
+    $project = Project::factory()->create(['name' => 'Storefront']);
+
+    Livewire::test(App\Filament\Resources\Projects\Pages\EditProject::class, ['record' => $project->getRouteKey()])
+        ->fillForm(['repository' => 'owner/storefront'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+});
+
+test('the database rejects duplicate project names', function () {
+    Project::factory()->create(['name' => 'Storefront']);
+
+    Project::factory()->create(['name' => 'Storefront', 'slug' => 'other']);
+})->throws(Illuminate\Database\UniqueConstraintViolationException::class);
+
+test('the projects table and global search match a pasted dsn', function () {
+    $project = Project::factory()->create(['name' => 'Storefront']);
+    Project::factory()->create(['name' => 'Backoffice']);
+
+    Livewire::test(ListProjects::class)
+        ->searchTable($project->dsn())
+        ->assertCanSeeTableRecords([$project])
+        ->assertCountTableRecords(1);
+
+    $results = Filament::getGlobalSearchProvider()->getResults($project->public_key)->getCategories()->all();
+
+    expect($results['projects']->pluck('title')->all())->toBe(['Storefront']);
+});
