@@ -69,4 +69,18 @@ return [
 
     'magic_link_hours' => (int) env('VEDETTE_MAGIC_LINK_HOURS', 24),
 
+    /*
+    |--------------------------------------------------------------------------
+    | API
+    |--------------------------------------------------------------------------
+    |
+    | Default for the Settings page: /api/v1 requests allowed per user per
+    | minute. 0 means unlimited.
+    |
+    */
+
+    'api' => [
+        'rate_limit_per_minute' => (int) env('VEDETTE_API_RATE_LIMIT', 0),
+    ],
+
 ];

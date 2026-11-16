@@ -209,3 +209,23 @@ test('the ingest endpoints still work alongside the api', function () {
 
     expect(Event::query()->count())->toBe(1);
 });
+
+test('the api is not rate limited by default', function () {
+    readToken();
+
+    for ($i = 0; $i < 150; $i++) {
+        $this->getJson('/api/v1/projects')->assertOk();
+    }
+});
+
+test('the api rate limit from settings is enforced per user', function () {
+    app(App\Support\Settings::class)->setMany(['api.rate_limit_per_minute' => 2]);
+    readToken();
+
+    $this->getJson('/api/v1/projects')->assertOk();
+    $this->getJson('/api/v1/projects')->assertOk();
+    $this->getJson('/api/v1/projects')->assertTooManyRequests();
+
+    Sanctum::actingAs(User::factory()->create(), ['read']);
+    $this->getJson('/api/v1/projects')->assertOk();
+});

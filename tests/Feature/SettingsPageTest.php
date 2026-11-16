@@ -66,3 +66,14 @@ test('settings are validated', function () {
         ->call('save')
         ->assertHasFormErrors(['spike_threshold', 'cooldown_minutes']);
 });
+
+test('the api rate limit can be set and defaults to unlimited', function () {
+    expect(app(Settings::class)->apiRateLimitPerMinute())->toBe(0);
+
+    Livewire::test(SettingsPage::class)
+        ->fillForm(['api_rate_limit_per_minute' => 300])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->apiRateLimitPerMinute())->toBe(300);
+});

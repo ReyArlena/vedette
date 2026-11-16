@@ -46,4 +46,4 @@ Projects are identified by their id or DSN (or just the DSN's public key).
 | `GET /api/v1/events/{id}?frames=all&raw=1` | One event. `frames=all` includes vendor frames, `raw=1` adds the payload as sent by the SDK |
 | `PATCH /api/v1/issues/{id}` | `{"status": "resolved"}`, `"ignored"` or `"unresolved"` |
 
-Lists are paginated (`per_page` up to 100). Every issue and project includes a link to its page in the panel.
+Lists are paginated (`per_page` up to 100). Every issue and project includes a link to its page in the panel. The API is not rate limited unless a limit is set on the Settings page.

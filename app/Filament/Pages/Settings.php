@@ -98,6 +98,18 @@ class Settings extends Page
                                 ->required(),
                         ])->disabled(fn (Get $get): bool => ! $get('alerts_enabled') || ! $get('spike_enabled')),
                     ]),
+                Section::make('API')
+                    ->description('Limits for the /api/v1 endpoints used by agents and scripts.')
+                    ->schema([
+                        TextInput::make('api_rate_limit_per_minute')
+                            ->label('Requests per minute, per user')
+                            ->helperText('0 means unlimited.')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(100000)
+                            ->required(),
+                    ]),
             ]);
     }
 

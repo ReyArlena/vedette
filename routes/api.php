@@ -13,14 +13,15 @@ use Illuminate\Support\Facades\Route;
 | For agents and scripts. Authenticate with a personal access token from the
 | panel's API tokens page: "Authorization: Bearer <token>". Read tokens can
 | use every GET route; changing an issue's status needs a read and write
-| token. The Sentry ingest endpoints (/api/{id}/envelope) are separate and
-| only accept project DSN keys.
+| token. The rate limit comes from the Settings page (unlimited by default).
+| The Sentry ingest endpoints (/api/{id}/envelope) are separate and only
+| accept project DSN keys.
 |
 */
 
 Route::prefix('v1')
     ->name('api.v1.')
-    ->middleware(['auth:sanctum', 'throttle:120,1'])
+    ->middleware(['auth:sanctum', 'throttle:api'])
     ->group(function (): void {
         Route::middleware('ability:read,write')->group(function (): void {
             Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
