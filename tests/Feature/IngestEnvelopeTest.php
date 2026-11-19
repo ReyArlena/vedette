@@ -6,6 +6,7 @@ use App\Jobs\ProcessEvent;
 use App\Models\Event;
 use App\Models\Issue;
 use App\Models\Project;
+use App\Support\Settings;
 use Illuminate\Support\Facades\Queue;
 
 /**
@@ -179,14 +180,26 @@ test('events are processed on the queue', function () {
     expect(Event::query()->count())->toBe(0);
 });
 
-test('ingest is rate limited per project', function () {
-    config(['vedette.ingest.rate_limit_per_minute' => 1]);
+test('ingest is not rate limited by default', function () {
+    for ($i = 0; $i < 30; $i++) {
+        postEnvelope($this->project, sentryEnvelope($this->project, checkoutFailure()))->assertOk();
+    }
+
+    expect(Event::query()->count())->toBe(30);
+});
+
+test('ingest can be rate limited per project from settings', function () {
+    app(Settings::class)->setMany(['ingest.rate_limit_per_minute' => 1]);
 
     postEnvelope($this->project, sentryEnvelope($this->project, checkoutFailure()))->assertOk();
 
     postEnvelope($this->project, sentryEnvelope($this->project, checkoutFailure()))
         ->assertTooManyRequests()
         ->assertHeader('Retry-After');
+
+    // The limit is per project: another project still gets through.
+    $other = Project::factory()->create();
+    postEnvelope($other, sentryEnvelope($other, checkoutFailure()))->assertOk();
 });
 
 test('the legacy store endpoint accepts a single event', function () {

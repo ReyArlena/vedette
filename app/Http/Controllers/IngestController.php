@@ -7,6 +7,7 @@ use App\Ingest\EnvelopeParser;
 use App\Ingest\InvalidEnvelopeException;
 use App\Jobs\ProcessEvent;
 use App\Models\Project;
+use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -18,7 +19,10 @@ use Illuminate\Support\Str;
  */
 class IngestController extends Controller
 {
-    public function __construct(protected EnvelopeParser $parser) {}
+    public function __construct(
+        protected EnvelopeParser $parser,
+        protected Settings $settings,
+    ) {}
 
     /**
      * POST /api/{project}/envelope/
@@ -178,8 +182,14 @@ class IngestController extends Controller
 
     protected function rateLimit(Project $project, int $events): ?JsonResponse
     {
+        $perMinute = $this->settings->ingestRateLimitPerMinute();
+
+        // 0 means unlimited (the default).
+        if ($perMinute === 0) {
+            return null;
+        }
+
         $key = 'ingest:project:'.$project->id;
-        $perMinute = (int) config('vedette.ingest.rate_limit_per_minute');
 
         if (RateLimiter::tooManyAttempts($key, $perMinute)) {
             $retryAfter = RateLimiter::availableIn($key);

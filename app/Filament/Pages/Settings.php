@@ -98,12 +98,20 @@ class Settings extends Page
                                 ->required(),
                         ])->disabled(fn (Get $get): bool => ! $get('alerts_enabled') || ! $get('spike_enabled')),
                     ]),
-                Section::make('API')
-                    ->description('Limits for the /api/v1 endpoints used by agents and scripts.')
+                Section::make('Rate limits')
+                    ->description('Optional caps on incoming traffic. Leave at 0 for no limit.')
                     ->schema([
+                        TextInput::make('ingest_rate_limit_per_minute')
+                            ->label('Error events per minute, per project')
+                            ->helperText('0 means unlimited. Above the limit, apps are told to back off and their events are dropped.')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(10000000)
+                            ->required(),
                         TextInput::make('api_rate_limit_per_minute')
-                            ->label('Requests per minute, per user')
-                            ->helperText('0 means unlimited.')
+                            ->label('API requests per minute, per user')
+                            ->helperText('0 means unlimited. Applies to the /api/v1 endpoints used by agents and scripts.')
                             ->numeric()
                             ->integer()
                             ->minValue(0)

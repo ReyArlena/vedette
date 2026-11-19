@@ -56,6 +56,14 @@ class Settings
     }
 
     /**
+     * Events accepted per project per minute; 0 means unlimited.
+     */
+    public function ingestRateLimitPerMinute(): int
+    {
+        return max(0, (int) $this->get('ingest.rate_limit_per_minute', config('vedette.ingest.rate_limit_per_minute')));
+    }
+
+    /**
      * API requests allowed per user per minute; 0 means unlimited.
      */
     public function apiRateLimitPerMinute(): int
@@ -66,7 +74,7 @@ class Settings
     /**
      * Current values for the Settings page form.
      *
-     * @return array{alerts_enabled: bool, cooldown_minutes: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, api_rate_limit_per_minute: int}
+     * @return array{alerts_enabled: bool, cooldown_minutes: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, api_rate_limit_per_minute: int}
      */
     public function formState(): array
     {
@@ -77,12 +85,13 @@ class Settings
             'spike_threshold' => $this->spikeThreshold(),
             'spike_window_minutes' => $this->spikeWindowMinutes(),
             'spike_mute_minutes' => $this->spikeMuteMinutes(),
+            'ingest_rate_limit_per_minute' => $this->ingestRateLimitPerMinute(),
             'api_rate_limit_per_minute' => $this->apiRateLimitPerMinute(),
         ];
     }
 
     /**
-     * @param  array{alerts_enabled: bool, cooldown_minutes: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, api_rate_limit_per_minute: int}  $state
+     * @param  array{alerts_enabled: bool, cooldown_minutes: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, api_rate_limit_per_minute: int}  $state
      */
     public function saveFormState(array $state): void
     {
@@ -93,6 +102,7 @@ class Settings
             'alerts.spike.threshold' => (int) $state['spike_threshold'],
             'alerts.spike.window_minutes' => (int) $state['spike_window_minutes'],
             'alerts.spike.mute_minutes' => (int) $state['spike_mute_minutes'],
+            'ingest.rate_limit_per_minute' => (int) $state['ingest_rate_limit_per_minute'],
             'api.rate_limit_per_minute' => (int) $state['api_rate_limit_per_minute'],
         ]);
     }
