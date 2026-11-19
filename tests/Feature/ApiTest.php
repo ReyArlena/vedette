@@ -229,3 +229,7 @@ test('the api rate limit from settings is enforced per user', function () {
     Sanctum::actingAs(User::factory()->create(), ['read']);
     $this->getJson('/api/v1/projects')->assertOk();
 });
+
+test('an api request without a token or json accept header still gets a 401', function () {
+    $this->get('/api/v1/projects')->assertUnauthorized()->assertJson(['message' => 'Unauthenticated.']);
+});
