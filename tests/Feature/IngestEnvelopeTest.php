@@ -223,3 +223,12 @@ test('ingest does not start a session or set cookies', function () {
 
     expect($response->headers->getCookies())->toBeEmpty();
 });
+
+test('an event sent without any id is given one, and the response matches what is stored', function () {
+    $body = "{}\n".'{"type":"event"}'."\n".'{"message":"No id here"}';
+
+    $id = postEnvelope($this->project, $body)->assertOk()->json('id');
+
+    expect($id)->toMatch('/^[0-9a-f]{32}$/')
+        ->and(Event::query()->sole()->event_id)->toBe($id);
+});

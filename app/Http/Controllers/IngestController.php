@@ -59,15 +59,20 @@ class IngestController extends Controller
             return $limited;
         }
 
-        $eventId = $envelope->eventId();
+        $responseId = null;
 
         foreach ($events as $item) {
-            // An envelope holds at most one event, so the header id is its id.
+            // An envelope holds at most one event, so the header id is its
+            // id. SDKs that send neither get one here, so the response and
+            // the stored event agree.
+            $eventId = $envelope->eventId() ?? $this->eventIdOf($item->json()) ?? str_replace('-', '', (string) Str::uuid());
+
             ProcessEvent::dispatch($model->id, $item->payload, $eventId);
-            $eventId ??= $item->json()['event_id'] ?? null;
+
+            $responseId ??= $eventId;
         }
 
-        return response()->json(['id' => $eventId]);
+        return response()->json(['id' => $responseId]);
     }
 
     /**
@@ -97,9 +102,21 @@ class IngestController extends Controller
             return $limited;
         }
 
-        ProcessEvent::dispatch($model->id, $body);
+        $eventId = $this->eventIdOf($payload) ?? str_replace('-', '', (string) Str::uuid());
 
-        return response()->json(['id' => $payload['event_id'] ?? null]);
+        ProcessEvent::dispatch($model->id, $body, $eventId);
+
+        return response()->json(['id' => $eventId]);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $payload
+     */
+    protected function eventIdOf(?array $payload): ?string
+    {
+        $eventId = $payload['event_id'] ?? null;
+
+        return is_string($eventId) && $eventId !== '' ? $eventId : null;
     }
 
     protected function authenticate(Request $request, string $projectId, ?string $envelopeKey = null): Project|JsonResponse
