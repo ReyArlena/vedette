@@ -44,3 +44,7 @@ test('anything reported during an ingest request is dropped', function () {
 
     expect(filterEvent(new RuntimeException('Boom')))->toBeNull();
 });
+
+test('the test suite never reports errors to a real vedette or sentry', function () {
+    expect(config('sentry.dsn'))->toBeEmpty();
+});
