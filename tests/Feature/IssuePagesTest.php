@@ -194,3 +194,15 @@ test('the sidebar is grouped into monitoring and platform sections', function ()
         ->assertOk()
         ->assertSeeInOrder(['Dashboard', 'Monitoring', 'Projects', 'Issues', 'Platform', 'Horizon', 'Settings', 'Users']);
 });
+
+test('responses tell crawlers not to index and robots.txt disallows everything', function () {
+    $this->get(IssueResource::getUrl('index'))
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet')
+        ->assertSee('<meta name="robots" content="noindex, nofollow, noarchive">', false);
+
+    auth()->logout();
+    $this->get('/login')->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
+    $this->getJson('/api/v1/projects')->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
+
+    expect(file_get_contents(public_path('robots.txt')))->toBe("User-agent: *\nDisallow: /\n");
+});
