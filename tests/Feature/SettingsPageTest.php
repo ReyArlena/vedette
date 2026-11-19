@@ -88,3 +88,12 @@ test('the ingest rate limit can be set and defaults to unlimited', function () {
 
     expect(app(Settings::class)->ingestRateLimitPerMinute())->toBe(5000);
 });
+
+test('horizon is only open to signed-in users outside local', function () {
+    $this->get('/horizon')->assertOk();
+
+    auth()->logout();
+
+    $this->get('/horizon')->assertForbidden();
+    $this->getJson('/horizon/api/stats')->assertForbidden();
+});
