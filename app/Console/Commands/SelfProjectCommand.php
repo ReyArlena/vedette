@@ -13,10 +13,9 @@ class SelfProjectCommand extends Command
 {
     public function handle(): int
     {
-        $project = Project::query()->firstOrCreate(
-            ['slug' => 'vedette'],
-            ['name' => 'Vedette', 'platform' => 'php'],
-        );
+        // Names are unique too, so reuse a project already called Vedette.
+        $project = Project::query()->where('slug', 'vedette')->orWhere('name', 'Vedette')->first()
+            ?? Project::query()->create(['name' => 'Vedette', 'platform' => 'php']);
 
         $this->components->info($project->wasRecentlyCreated ? 'Created the Vedette project.' : 'The Vedette project already exists.');
         $this->line('Add this to .env to report Vedette\'s own errors:');
