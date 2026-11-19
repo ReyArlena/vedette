@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Auth\Login;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
@@ -101,4 +102,43 @@ test('email alerts can be switched off for a user', function () {
         ->assertHasNoFormErrors();
 
     expect($user->fresh()->receives_alerts)->toBeFalse();
+});
+
+test('changing your own password keeps you signed in', function () {
+    Livewire::test(EditUser::class, ['record' => $this->me->getRouteKey()])
+        ->fillForm(['password' => 'my-new-password', 'password_confirmation' => 'my-new-password'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $newHash = $this->me->fresh()->password;
+
+    expect(session('password_hash_web'))->toBe($newHash)
+        ->and(auth()->user()->getAuthPassword())->toBe($newHash);
+});
+
+test('changing another user\'s password leaves your session alone', function () {
+    $other = User::factory()->create();
+
+    Livewire::test(EditUser::class, ['record' => $other->getRouteKey()])
+        ->fillForm(['password' => 'their-new-password', 'password_confirmation' => 'their-new-password'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(session()->has('password_hash_web'))->toBeFalse();
+});
+
+test('logging in always remembers you and shows no remember me checkbox', function () {
+    auth()->logout();
+    $user = User::factory()->create(['password' => 'correct-horse']);
+
+    $this->get('/login')->assertOk()->assertDontSee('Remember me');
+
+    Livewire::test(Login::class)
+        ->fillForm(['email' => $user->email, 'password' => 'correct-horse'])
+        ->call('authenticate')
+        ->assertHasNoFormErrors();
+
+    $this->assertAuthenticatedAs($user);
+    expect($user->fresh()->remember_token)->not->toBeNull()
+        ->and(auth()->guard()->viaRemember() || filled(auth()->guard()->getCookieJar()->queued(auth()->guard()->getRecallerName())))->toBeTrue();
 });
