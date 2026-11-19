@@ -53,7 +53,7 @@ final readonly class EventSummary
         $timestamp = $this->payload['timestamp'] ?? null;
 
         try {
-            return match (true) {
+            $time = match (true) {
                 is_int($timestamp), is_float($timestamp) => CarbonImmutable::createFromTimestampUTC($timestamp),
                 is_string($timestamp) && is_numeric($timestamp) => CarbonImmutable::createFromTimestampUTC((float) $timestamp),
                 is_string($timestamp) && $timestamp !== '' => CarbonImmutable::parse($timestamp)->utc(),
@@ -62,6 +62,10 @@ final readonly class EventSummary
         } catch (\Throwable) {
             return null;
         }
+
+        // SDK clocks can be wrong or the value garbage; keep only dates a
+        // database datetime column can hold.
+        return $time !== null && $time->year >= 1970 && $time->year <= 9999 ? $time : null;
     }
 
     /**
@@ -145,10 +149,17 @@ final readonly class EventSummary
 
             $title = $value === '' ? $type : "{$type}: {$value}";
         } else {
-            $title = $this->message() ?? '<unlabeled event>';
+            $title = $this->message() ?? '';
         }
 
-        return Str::limit(trim(preg_replace('/\s+/', ' ', $title) ?? $title), 497);
+        $title = trim(preg_replace('/\s+/', ' ', $title) ?? $title);
+
+        if ($title === '') {
+            return '<unlabeled event>';
+        }
+
+        // Str::limit measures display width, so cap the character count too.
+        return mb_substr(Str::limit($title, 497), 0, 500);
     }
 
     /**

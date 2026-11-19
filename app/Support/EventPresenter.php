@@ -134,8 +134,8 @@ class EventPresenter
         return [
             'method' => $this->text($request['method'] ?? null),
             'url' => $this->text($request['url'] ?? null),
-            'query' => is_array($query) ? $this->flatten($query) : [],
-            'headers' => is_array($request['headers'] ?? null) ? $this->flatten($request['headers']) : [],
+            'query' => is_array($query) ? $this->flatten($this->pairsToMap($query)) : [],
+            'headers' => is_array($request['headers'] ?? null) ? $this->flatten($this->pairsToMap($request['headers'])) : [],
             'data' => is_array($request['data'] ?? null) ? $this->flatten($request['data']) : [],
         ];
     }
@@ -153,12 +153,7 @@ class EventPresenter
             return [];
         }
 
-        if (array_is_list($tags)) {
-            $tags = collect($tags)
-                ->filter(fn (mixed $pair): bool => is_array($pair) && count($pair) === 2)
-                ->mapWithKeys(fn (array $pair): array => [(string) $pair[0] => $pair[1]])
-                ->all();
-        }
+        $tags = $this->pairsToMap($tags);
 
         $tags = array_filter([
             'environment' => $this->event->environment,
@@ -215,6 +210,31 @@ class EventPresenter
     public function rawJson(): string
     {
         return json_encode($this->event->payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '{}';
+    }
+
+    /**
+     * Some SDKs send tags, headers and query strings as a list of
+     * [key, value] pairs rather than an object; turn those into a map.
+     *
+     * @param  array<array-key, mixed>  $values
+     * @return array<array-key, mixed>
+     */
+    protected function pairsToMap(array $values): array
+    {
+        if ($values === [] || ! array_is_list($values)) {
+            return $values;
+        }
+
+        $isPair = fn (mixed $pair): bool => is_array($pair)
+            && array_is_list($pair)
+            && count($pair) === 2
+            && (is_string($pair[0]) || is_int($pair[0]));
+
+        if (! collect($values)->every($isPair)) {
+            return $values;
+        }
+
+        return collect($values)->mapWithKeys(fn (array $pair): array => [(string) $pair[0] => $pair[1]])->all();
     }
 
     /**
