@@ -45,7 +45,7 @@ class ProjectLookup
     {
         if (filled($search)) {
             $search = trim($search);
-            $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%';
+            $like = '%'.$this->escapeLike($search).'%';
 
             $query->where(fn (Builder $query) => $query
                 ->where('name', 'like', $like)
@@ -56,11 +56,13 @@ class ProjectLookup
 
         if (filled($repository)) {
             $repository = $this->normaliseRepository($repository);
+            $like = $this->escapeLike($repository);
 
             $query->where(fn (Builder $query) => $query
                 ->where('repository', $repository)
-                ->orWhere('repository', 'like', '%/'.$repository)
-                ->orWhere('repository', 'like', '%/'.$repository.'.git'));
+                ->orWhere('repository', 'like', '%/'.$like)
+                ->orWhere('repository', 'like', '%/'.$like.'.git')
+                ->orWhere('repository', 'like', '%:'.$like.'.git'));
         }
 
         if (filled($dsn)) {
@@ -71,6 +73,14 @@ class ProjectLookup
         }
 
         return $query;
+    }
+
+    /**
+     * Escape LIKE wildcards so "_" and "%" in names match literally.
+     */
+    protected function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $value);
     }
 
     /**

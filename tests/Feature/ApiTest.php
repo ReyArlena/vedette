@@ -233,3 +233,13 @@ test('the api rate limit from settings is enforced per user', function () {
 test('an api request without a token or json accept header still gets a 401', function () {
     $this->get('/api/v1/projects')->assertUnauthorized()->assertJson(['message' => 'Unauthenticated.']);
 });
+
+test('underscores in a repository name are matched literally', function () {
+    readToken();
+    Project::factory()->create(['name' => 'Underscore', 'repository' => 'owner/my_repo']);
+    Project::factory()->create(['name' => 'Lookalike', 'repository' => 'https://github.com/owner/myxrepo']);
+
+    $this->getJson('/api/v1/projects?repository=owner/my_repo')
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.name', 'Underscore');
+});
