@@ -2,7 +2,7 @@
 
 Self-hosted error tracking for Laravel, compatible with the official Sentry SDK.
 
-> Early development. Error ingestion and the test routes below are still being built.
+> Early development: expect breaking changes.
 
 ## Sending errors
 
