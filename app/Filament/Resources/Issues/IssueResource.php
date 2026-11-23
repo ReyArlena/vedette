@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources\Issues;
 
+use App\Enums\IssueStatus;
 use App\Filament\Resources\Issues\Pages\ListIssues;
 use App\Filament\Resources\Issues\Pages\ViewIssue;
 use App\Filament\Resources\Issues\Schemas\IssueInfolist;
 use App\Filament\Resources\Issues\Tables\IssuesTable;
 use App\Models\Issue;
+use App\Models\Project;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -43,6 +45,20 @@ class IssueResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->with('project:id,name');
+    }
+
+    /**
+     * The issue list filtered to one project. Filters in the URL replace the
+     * table's defaults, so the default "unresolved" status is included.
+     */
+    public static function urlForProject(Project|int $project): string
+    {
+        return static::getUrl('index', [
+            'filters' => [
+                'project_id' => ['value' => $project instanceof Project ? $project->id : $project],
+                'status' => ['value' => IssueStatus::Unresolved->value],
+            ],
+        ], panel: 'admin');
     }
 
     public static function getNavigationBadge(): ?string

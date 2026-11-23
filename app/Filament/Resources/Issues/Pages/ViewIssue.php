@@ -53,7 +53,7 @@ class ViewIssue extends ViewRecord
 
         return [
             IssueResource::getUrl('index') => 'Issues',
-            IssueResource::getUrl('index', ['filters' => ['project_id' => ['value' => $project->id]]]) => $project->name,
+            IssueResource::urlForProject($project) => $project->name,
             'View',
         ];
     }

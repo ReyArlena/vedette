@@ -206,3 +206,17 @@ test('responses tell crawlers not to index and robots.txt disallows everything',
 
     expect(file_get_contents(public_path('robots.txt')))->toBe("User-agent: *\nDisallow: /\n");
 });
+
+test('a project\'s issues link keeps the unresolved filter', function () {
+    $project = Project::factory()->create();
+    $open = Issue::factory()->for($project)->create();
+    $resolved = Issue::factory()->for($project)->resolved()->create();
+    $otherProject = Issue::factory()->create();
+
+    parse_str((string) parse_url(IssueResource::urlForProject($project), PHP_URL_QUERY), $query);
+
+    Livewire::withQueryParams($query)
+        ->test(ListIssues::class)
+        ->assertCanSeeTableRecords([$open])
+        ->assertCanNotSeeTableRecords([$resolved, $otherProject]);
+});

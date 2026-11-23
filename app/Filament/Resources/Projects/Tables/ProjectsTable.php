@@ -61,9 +61,7 @@ class ProjectsTable
                     Action::make('issues')
                         ->label('View issues')
                         ->icon(Heroicon::OutlinedBugAnt)
-                        ->url(fn (Project $record): string => IssueResource::getUrl('index', [
-                            'filters' => ['project_id' => ['value' => $record->id]],
-                        ])),
+                        ->url(fn (Project $record): string => IssueResource::urlForProject($record)),
                     EditAction::make()->label('Edit project'),
                 ])
                     ->label('Actions')

@@ -28,9 +28,7 @@ class ViewProject extends ViewRecord
                 ->label('View issues')
                 ->icon(Heroicon::OutlinedBugAnt)
                 ->color('gray')
-                ->url(fn (Project $record): string => IssueResource::getUrl('index', [
-                    'filters' => ['project_id' => ['value' => $record->id]],
-                ])),
+                ->url(fn (Project $record): string => IssueResource::urlForProject($record)),
             Action::make('rotateKey')
                 ->label('Rotate key')
                 ->icon(Heroicon::OutlinedKey)
