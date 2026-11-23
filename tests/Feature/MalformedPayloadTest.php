@@ -7,6 +7,7 @@
 */
 
 use App\Filament\Resources\Issues\IssueResource;
+use App\Filament\Widgets\TopIssues;
 use App\Models\Event;
 use App\Models\Issue;
 use App\Models\Project;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Notifications\IssueAlert;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use Livewire\Livewire;
 
 function junkValue(int $depth = 0): mixed
 {
@@ -101,5 +103,17 @@ test('malformed event payloads never break ingest, the issue page, the alert ema
         $this->getJson("/api/v1/issues/{$event->issue_id}")->assertOk();
         $this->getJson("/api/v1/events/{$event->id}?frames=all&raw=1")->assertOk();
         $this->getJson("/api/v1/issues/{$event->issue_id}/events")->assertOk();
+    }
+
+    // The same titles and culprits are listed in tables and widgets.
+    $this->actingAs($user);
+
+    $lists = [
+        $this->get(IssueResource::getUrl('index').'?filters[status][value]=')->assertOk()->getContent(),
+        Livewire::test(TopIssues::class)->html(),
+    ];
+
+    foreach ($lists as $html) {
+        expect($html)->not->toContain('<script>alert(1)</script>');
     }
 });

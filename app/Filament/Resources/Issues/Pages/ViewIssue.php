@@ -84,7 +84,12 @@ class ViewIssue extends ViewRecord
     public function eventNavigation(): array
     {
         $current = $this->currentEvent;
-        $total = $this->record->times_seen;
+
+        // times_seen is the lifetime count and costs nothing to read. Once an
+        // issue is old enough to have had events pruned, count what is stored
+        // so "Event 3 of 12" matches the events that can be opened.
+        $mayBePruned = $this->record->first_seen->lt(now()->subDays((int) config('vedette.retention_days')));
+        $total = $mayBePruned ? $this->record->events()->count() : $this->record->times_seen;
 
         if ($current === null) {
             return ['newest' => null, 'newer' => null, 'older' => null, 'oldest' => null, 'position' => 0, 'total' => 0];

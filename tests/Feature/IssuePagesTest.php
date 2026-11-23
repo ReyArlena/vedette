@@ -220,3 +220,10 @@ test('a project\'s issues link keeps the unresolved filter', function () {
         ->assertCanSeeTableRecords([$open])
         ->assertCanNotSeeTableRecords([$resolved, $otherProject]);
 });
+
+test('after pruning, the event counter matches the events still stored', function () {
+    $issue = Issue::factory()->create(['times_seen' => 50, 'first_seen' => now()->subDays(90)]);
+    Event::factory()->for($issue)->count(2)->create(['received_at' => now()]);
+
+    Livewire::test(ViewIssue::class, ['record' => $issue->getRouteKey()])->assertSee('Event 1 of 2');
+});
