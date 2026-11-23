@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "reyarlena/vedette",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Self-hosted error tracking for Laravel, compatible with the official Sentry SDK.",
+    "keywords": ["laravel", "error-tracking", "sentry", "self-hosted", "filament"],
     "license": "MIT",
     "require": {
         "php": "^8.3",
