@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Notification;
 /**
  * Decides which alert emails an ingested event causes.
  *
- * - New and regressed issues email once, then wait out a per-issue cooldown.
+ * - A new issue emails once. A regression (a resolved issue happening
+ *   again) always emails; it can only recur after someone resolves it again.
  * - An issue that gets busy (threshold events within the window) sends one
  *   spike email and its spike alerts pause for the mute period. When the
  *   pause ends, a follow-up check sends one more spike email if the issue is
@@ -37,7 +38,7 @@ class AlertDispatcher
         }
 
         if ($result->isNewIssue || $result->isRegression) {
-            $this->alertUnlessCoolingDown(
+            $this->send(
                 $result->issue,
                 $result->isRegression ? AlertReason::Regression : AlertReason::NewIssue,
                 $result->event,
@@ -45,15 +46,6 @@ class AlertDispatcher
         }
 
         $this->checkForSpike($result->issue, $result->event);
-    }
-
-    protected function alertUnlessCoolingDown(Issue $issue, AlertReason $reason, Event $event): void
-    {
-        $cooldown = now()->addMinutes($this->settings->alertCooldownMinutes());
-
-        if (Cache::add("vedette:issue-alert:{$issue->id}", true, $cooldown)) {
-            $this->send($issue, $reason, $event);
-        }
     }
 
     protected function checkForSpike(Issue $issue, Event $event): void

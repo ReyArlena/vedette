@@ -46,21 +46,11 @@ class Settings extends Page
             ->statePath('data')
             ->components([
                 Section::make('Alert emails')
-                    ->description('Users with email alerts switched on are emailed when an issue is new or comes back after being resolved.')
+                    ->description('Users with email alerts switched on are emailed once when an issue is new, and every time a resolved issue comes back.')
                     ->schema([
                         Toggle::make('alerts_enabled')
                             ->label('Send alert emails')
                             ->live(),
-                        TextInput::make('cooldown_minutes')
-                            ->label('Cooldown per issue')
-                            ->helperText('After a new issue or regression email, the same issue will not send another one for this long.')
-                            ->numeric()
-                            ->integer()
-                            ->minValue(1)
-                            ->maxValue(10080)
-                            ->suffix('minutes')
-                            ->required()
-                            ->disabled(fn (Get $get): bool => ! $get('alerts_enabled')),
                     ]),
                 Section::make('Spike protection')
                     ->description('When one error in one project suddenly happens a lot, send a single "spiking" email and then pause that issue\'s spike emails. Other errors and other projects keep alerting as normal.')

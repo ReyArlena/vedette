@@ -21,14 +21,6 @@ class Settings
         return (bool) $this->get('alerts.enabled', config('vedette.alerts.enabled'));
     }
 
-    /**
-     * How long one issue waits before it can send another new/regression alert.
-     */
-    public function alertCooldownMinutes(): int
-    {
-        return max(1, (int) $this->get('alerts.cooldown_minutes', config('vedette.alerts.throttle_minutes')));
-    }
-
     public function spikeAlertsEnabled(): bool
     {
         return (bool) $this->get('alerts.spike.enabled', config('vedette.alerts.spike.enabled'));
@@ -74,13 +66,12 @@ class Settings
     /**
      * Current values for the Settings page form.
      *
-     * @return array{alerts_enabled: bool, cooldown_minutes: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, api_rate_limit_per_minute: int}
+     * @return array{alerts_enabled: bool, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, api_rate_limit_per_minute: int}
      */
     public function formState(): array
     {
         return [
             'alerts_enabled' => $this->alertsEnabled(),
-            'cooldown_minutes' => $this->alertCooldownMinutes(),
             'spike_enabled' => $this->spikeAlertsEnabled(),
             'spike_threshold' => $this->spikeThreshold(),
             'spike_window_minutes' => $this->spikeWindowMinutes(),
@@ -91,13 +82,12 @@ class Settings
     }
 
     /**
-     * @param  array{alerts_enabled: bool, cooldown_minutes: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, api_rate_limit_per_minute: int}  $state
+     * @param  array{alerts_enabled: bool, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, api_rate_limit_per_minute: int}  $state
      */
     public function saveFormState(array $state): void
     {
         $this->setMany([
             'alerts.enabled' => (bool) $state['alerts_enabled'],
-            'alerts.cooldown_minutes' => (int) $state['cooldown_minutes'],
             'alerts.spike.enabled' => (bool) $state['spike_enabled'],
             'alerts.spike.threshold' => (int) $state['spike_threshold'],
             'alerts.spike.window_minutes' => (int) $state['spike_window_minutes'],

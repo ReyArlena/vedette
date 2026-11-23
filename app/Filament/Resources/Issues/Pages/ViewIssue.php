@@ -147,7 +147,7 @@ class ViewIssue extends ViewRecord
                 ->label('Email me')
                 ->icon(Heroicon::OutlinedEnvelope)
                 ->color('gray')
-                ->tooltip('Send yourself the alert email for the event shown, ignoring cooldowns')
+                ->tooltip('Send yourself the alert email for the event shown')
                 ->action(function (): void {
                     Notification::sendNow(auth()->user(), new IssueAlert($this->record, AlertReason::NewIssue, $this->currentEvent));
 

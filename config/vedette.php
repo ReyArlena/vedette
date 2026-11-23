@@ -28,15 +28,13 @@ return [
     |--------------------------------------------------------------------------
     |
     | Defaults for the Settings page. Users who receive alerts are emailed
-    | when an issue is new or regresses (at most once per throttle window
-    | per issue), and once more when an issue spikes.
+    | once when an issue is new, every time a resolved issue comes back, and
+    | when an issue spikes.
     |
     */
 
     'alerts' => [
         'enabled' => (bool) env('VEDETTE_ALERTS_ENABLED', true),
-        'throttle_minutes' => (int) env('VEDETTE_ALERTS_THROTTLE_MINUTES', 60),
-
         // One extra email when an issue gets busy: "threshold" events within
         // "window_minutes" send a spike alert, then that issue's spike alerts
         // pause for "mute_minutes". Other issues and projects are unaffected.

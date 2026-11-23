@@ -40,23 +40,30 @@ test('repeat events of an open issue do not alert again', function () {
     Notification::assertSentToTimes($this->users->first(), IssueAlert::class, 1);
 });
 
-test('a regression alerts once the throttle window has passed', function () {
+test('a regression always alerts, even straight after the first alert', function () {
     postEnvelope($this->project, sentryEnvelope($this->project, sameFailure()))->assertOk();
     Issue::query()->sole()->resolve();
 
-    $this->travel(61)->minutes();
     postEnvelope($this->project, sentryEnvelope($this->project, sameFailure()))->assertOk();
 
     Notification::assertSentTo($this->users->first(), IssueAlert::class, fn (IssueAlert $alert) => $alert->reason === AlertReason::Regression);
     Notification::assertSentToTimes($this->users->first(), IssueAlert::class, 2);
 });
 
-test('a flapping issue alerts at most once per throttle window', function () {
+test('every regression alerts, but further events of the reopened issue do not', function () {
     postEnvelope($this->project, sentryEnvelope($this->project, sameFailure()))->assertOk();
-    Issue::query()->sole()->resolve();
-    postEnvelope($this->project, sentryEnvelope($this->project, sameFailure()))->assertOk();
+    $issue = Issue::query()->sole();
 
-    Notification::assertSentToTimes($this->users->first(), IssueAlert::class, 1);
+    foreach (range(1, 2) as $round) {
+        $issue->refresh()->resolve();
+        postEnvelope($this->project, sentryEnvelope($this->project, sameFailure()))->assertOk();
+        postEnvelope($this->project, sentryEnvelope($this->project, sameFailure()))->assertOk();
+    }
+
+    $regressions = Notification::sent($this->users->first(), IssueAlert::class)
+        ->filter(fn (IssueAlert $alert) => $alert->reason === AlertReason::Regression);
+
+    expect($regressions)->toHaveCount(2);
 });
 
 test('users who opted out are not alerted', function () {

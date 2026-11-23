@@ -13,7 +13,6 @@ test('settings fall back to config defaults', function () {
     $settings = app(Settings::class);
 
     expect($settings->alertsEnabled())->toBeTrue()
-        ->and($settings->alertCooldownMinutes())->toBe(60)
         ->and($settings->spikeThreshold())->toBe(5)
         ->and($settings->spikeWindowMinutes())->toBe(10)
         ->and($settings->spikeMuteMinutes())->toBe(60);
@@ -32,7 +31,6 @@ test('the settings page shows current values', function () {
 test('settings can be saved', function () {
     Livewire::test(SettingsPage::class)
         ->fillForm([
-            'cooldown_minutes' => 30,
             'spike_threshold' => 20,
             'spike_window_minutes' => 5,
             'spike_mute_minutes' => 120,
@@ -42,8 +40,7 @@ test('settings can be saved', function () {
 
     $settings = app(Settings::class);
 
-    expect($settings->alertCooldownMinutes())->toBe(30)
-        ->and($settings->spikeThreshold())->toBe(20)
+    expect($settings->spikeThreshold())->toBe(20)
         ->and($settings->spikeWindowMinutes())->toBe(5)
         ->and($settings->spikeMuteMinutes())->toBe(120);
 });
@@ -62,9 +59,9 @@ test('turning alerts off keeps the other saved values', function () {
 
 test('settings are validated', function () {
     Livewire::test(SettingsPage::class)
-        ->fillForm(['spike_threshold' => 1, 'cooldown_minutes' => 0])
+        ->fillForm(['spike_threshold' => 1, 'spike_window_minutes' => 0])
         ->call('save')
-        ->assertHasFormErrors(['spike_threshold', 'cooldown_minutes']);
+        ->assertHasFormErrors(['spike_threshold', 'spike_window_minutes']);
 });
 
 test('the api rate limit can be set and defaults to unlimited', function () {

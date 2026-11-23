@@ -156,14 +156,13 @@ test('the issue page never links a non http request url', function () {
         ->assertDontSee('href="javascript:', false);
 });
 
-test('the email button sends the alert for the shown event to you only, ignoring cooldowns', function () {
+test('the email button sends the alert for the shown event to you only, as often as you like', function () {
     Notification::fake();
     $colleague = User::factory()->create();
 
     $issue = Issue::factory()->create();
     $older = Event::factory()->for($issue)->create(['received_at' => now()->subMinute()]);
     Event::factory()->for($issue)->create(['received_at' => now()]);
-    cache()->put("vedette:issue-alert:{$issue->id}", true, now()->addHour());
 
     Livewire::test(ViewIssue::class, ['record' => $issue->getRouteKey()])
         ->call('showEvent', $older->id)
