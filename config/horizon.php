@@ -112,9 +112,11 @@ return [
     */
 
     'trim' => [
-        'recent' => 60,
+        // Job records include the full event payload, so finished jobs are
+        // kept in Redis for 10 minutes rather than the default hour.
+        'recent' => 10,
         'pending' => 60,
-        'completed' => 60,
+        'completed' => 10,
         'recent_failed' => 10080,
         'failed' => 10080,
         'monitored' => 10080,
