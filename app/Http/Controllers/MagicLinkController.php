@@ -37,7 +37,7 @@ class MagicLinkController extends Controller
             return $this->toLogin($issueUrl);
         }
 
-        Auth::guard($this->guard())->login($user);
+        Auth::guard($this->guard())->login($user, remember: true);
         $request->session()->regenerate();
 
         return redirect()->to($issueUrl);

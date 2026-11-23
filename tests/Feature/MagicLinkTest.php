@@ -96,3 +96,11 @@ test('a valid link for another user keeps you on your own account', function () 
 
     $this->assertAuthenticatedAs($this->user);
 });
+
+test('a magic link login is remembered like a normal sign in', function () {
+    $response = $this->get(MagicLinkController::urlFor($this->issue, $this->user));
+
+    $recaller = auth()->guard()->getRecallerName();
+
+    expect(collect($response->headers->getCookies())->map->getName())->toContain($recaller);
+});
