@@ -105,7 +105,9 @@
         >
             @forelse ($presenter->exceptions() as $exceptionIndex => $exception)
                 @php
+                    // Open the crash site: the first app frame, or the top frame when none are app code.
                     $firstInAppIndex = collect($exception['frames'])->search(fn ($frame) => $frame['in_app']);
+                    $openFrameIndex = $firstInAppIndex === false ? 0 : $firstInAppIndex;
                 @endphp
 
                 <div x-data="{ showAll: @js(! $exception['has_in_app']) }" wire:key="event-{{ $event->id }}-exception-{{ $exceptionIndex }}">
@@ -149,7 +151,7 @@
                             <div class="-mx-2 divide-y divide-gray-100 overflow-hidden rounded-lg ring-1 ring-gray-950/5 dark:divide-white/5 dark:ring-white/10">
                                 @foreach ($exception['frames'] as $frameIndex => $frame)
                                     <div
-                                        x-data="{ open: @js($frameIndex === $firstInAppIndex) }"
+                                        x-data="{ open: @js($frameIndex === $openFrameIndex) }"
                                         x-show="showAll || @js($frame['in_app'])"
                                         @class([
                                             'bg-white dark:bg-gray-900' => $frame['in_app'],
