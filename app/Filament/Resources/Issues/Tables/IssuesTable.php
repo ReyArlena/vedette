@@ -105,7 +105,8 @@ class IssuesTable
                     static::statusBulkAction('resolve', 'Resolve', Heroicon::OutlinedCheckCircle, IssueStatus::Resolved),
                     static::statusBulkAction('ignore', 'Ignore', Heroicon::OutlinedEyeSlash, IssueStatus::Ignored),
                     static::statusBulkAction('unresolve', 'Mark unresolved', Heroicon::OutlinedArrowUturnLeft, IssueStatus::Unresolved),
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->modalDescription('This also deletes all of the selected issues\' events. Errors that happen again come back as new issues.'),
                 ]),
             ]);
     }

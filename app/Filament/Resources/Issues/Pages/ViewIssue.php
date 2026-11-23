@@ -151,7 +151,9 @@ class ViewIssue extends ViewRecord
                         ->success()
                         ->send();
                 }),
-            DeleteAction::make()->label('Delete issue'),
+            DeleteAction::make()
+                ->label('Delete issue')
+                ->modalDescription('This also deletes all of the issue\'s events. If the error happens again it comes back as a new issue.'),
         ];
     }
 }

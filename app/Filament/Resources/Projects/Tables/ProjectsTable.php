@@ -70,7 +70,8 @@ class ProjectsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->modalDescription('This also deletes all of the selected projects\' issues and events. This cannot be undone.'),
                 ]),
             ]);
     }
