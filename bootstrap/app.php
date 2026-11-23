@@ -25,6 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind a reverse proxy or load balancer: read the real scheme,
+        // host and client IP from its X-Forwarded-* headers.
+        $middleware->trustProxies(at: '*');
+
         $middleware->append(DiscourageIndexing::class);
 
         // The only login page is the panel's; without this, an unauthenticated

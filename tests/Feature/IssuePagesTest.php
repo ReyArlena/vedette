@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\IssueAlert;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -225,4 +226,23 @@ test('after pruning, the event counter matches the events still stored', functio
     Event::factory()->for($issue)->count(2)->create(['received_at' => now()]);
 
     Livewire::test(ViewIssue::class, ['record' => $issue->getRouteKey()])->assertSee('Event 1 of 2');
+});
+
+test('urls are always generated as https and forwarded headers from a proxy are trusted', function () {
+    expect(route('magic-link.issue', ['issue' => 1, 'user' => 1]))->toStartWith('https://');
+
+    $seen = [];
+    Route::get('/_proxy-check', function () use (&$seen) {
+        $seen = ['ip' => request()->ip(), 'secure' => request()->isSecure(), 'host' => request()->getHost()];
+
+        return 'ok';
+    });
+
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.5'])->get('http://internal.local/_proxy-check', [
+        'X-Forwarded-For' => '203.0.113.9',
+        'X-Forwarded-Proto' => 'https',
+        'X-Forwarded-Host' => 'vedette.example.com',
+    ])->assertOk();
+
+    expect($seen)->toBe(['ip' => '203.0.113.9', 'secure' => true, 'host' => 'vedette.example.com']);
 });

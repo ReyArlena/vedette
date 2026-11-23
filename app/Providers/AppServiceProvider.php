@@ -7,6 +7,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -27,6 +28,10 @@ class AppServiceProvider extends ServiceProvider
         // Throw on lazy loading (N+1), silently discarded attributes and
         // missing attributes everywhere except production.
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Always generate https URLs (DSNs, magic links, redirects), even
+        // when a proxy hands the request over as plain http.
+        URL::forceScheme('https');
 
         // /api/v1 rate limit from the Settings page; 0 means unlimited.
         RateLimiter::for('api', function (Request $request): Limit {
