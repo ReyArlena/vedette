@@ -94,3 +94,13 @@ test('horizon is only open to signed-in users outside local', function () {
     $this->get('/horizon')->assertForbidden();
     $this->getJson('/horizon/api/stats')->assertForbidden();
 });
+
+test('the maximum event size can be set', function () {
+    Livewire::test(SettingsPage::class)
+        ->assertSchemaStateSet(['ingest_max_event_kb' => 1024])
+        ->fillForm(['ingest_max_event_kb' => 4096])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->ingestMaxEventBytes())->toBe(4096 * 1024);
+});

@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Ingest\Envelope;
+use App\Ingest\EnvelopeItem;
 use App\Ingest\EnvelopeParser;
 use App\Ingest\InvalidEnvelopeException;
+use App\Ingest\OversizedEventHints;
 use App\Jobs\ProcessEvent;
+use App\Jobs\ReportDroppedEvent;
 use App\Models\Project;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
@@ -55,6 +58,12 @@ class IngestController extends Controller
             return response()->json(['id' => $envelope->eventId()]);
         }
 
+        $events = $this->withoutOversized($model, $events, $envelope->headers);
+
+        if ($events === []) {
+            return $this->error('The event is larger than the maximum event size and was dropped.', 413);
+        }
+
         if ($limited = $this->rateLimit($model, count($events))) {
             return $limited;
         }
@@ -92,6 +101,10 @@ class IngestController extends Controller
             return $model;
         }
 
+        if ($this->withoutOversized($model, [new EnvelopeItem(['type' => 'event'], $body)]) === []) {
+            return $this->error('The event is larger than the maximum event size and was dropped.', 413);
+        }
+
         $payload = json_decode($body, true);
 
         if (! is_array($payload) || array_is_list($payload)) {
@@ -117,6 +130,45 @@ class IngestController extends Controller
         $eventId = $payload['event_id'] ?? null;
 
         return is_string($eventId) && $eventId !== '' ? $eventId : null;
+    }
+
+    /**
+     * Drop events over the maximum event size and queue a notice for each.
+     * The payload is only measured and scanned for a few details here; it is
+     * never decoded.
+     *
+     * @param  list<EnvelopeItem>  $events
+     * @param  array<string, mixed>  $envelopeHeaders
+     * @return list<EnvelopeItem>
+     */
+    protected function withoutOversized(Project $project, array $events, array $envelopeHeaders = []): array
+    {
+        $limit = $this->settings->ingestMaxEventBytes();
+
+        if ($limit === 0) {
+            return $events;
+        }
+
+        $kept = [];
+
+        foreach ($events as $item) {
+            $bytes = strlen($item->payload);
+
+            if ($bytes <= $limit) {
+                $kept[] = $item;
+
+                continue;
+            }
+
+            ReportDroppedEvent::dispatch(
+                $project->id,
+                $bytes,
+                $limit,
+                OversizedEventHints::extract($item->payload, $envelopeHeaders),
+            );
+        }
+
+        return $kept;
     }
 
     protected function authenticate(Request $request, string $projectId, ?string $envelopeKey = null): Project|JsonResponse

@@ -19,6 +19,11 @@ return [
         'max_compressed_bytes' => (int) env('VEDETTE_INGEST_MAX_COMPRESSED_BYTES', 5 * 1024 * 1024),
         'max_decompressed_bytes' => (int) env('VEDETTE_INGEST_MAX_DECOMPRESSED_BYTES', 20 * 1024 * 1024),
         'rate_limit_per_minute' => (int) env('VEDETTE_INGEST_RATE_LIMIT', 0),
+
+        // Default for the Settings page: the largest single event stored, in
+        // kilobytes. Larger events are dropped and users are emailed. Sentry
+        // itself allows 1 MB. 0 means no limit beyond the body limits above.
+        'max_event_kb' => (int) env('VEDETTE_INGEST_MAX_EVENT_KB', 1024),
         'queue' => env('VEDETTE_INGEST_QUEUE', 'default'),
     ],
 
@@ -35,6 +40,10 @@ return [
 
     'alerts' => [
         'enabled' => (bool) env('VEDETTE_ALERTS_ENABLED', true),
+        // A project emails about events dropped for being too large at most
+        // once per this many minutes; later drops are counted in the next one.
+        'dropped_notice_minutes' => (int) env('VEDETTE_DROPPED_NOTICE_MINUTES', 60),
+
         // One extra email when an issue gets busy: "threshold" events within
         // "window_minutes" send a spike alert, then that issue's spike alerts
         // pause for "mute_minutes". Other issues and projects are unaffected.

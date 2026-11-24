@@ -88,9 +88,18 @@ class Settings extends Page
                                 ->required(),
                         ])->disabled(fn (Get $get): bool => ! $get('alerts_enabled') || ! $get('spike_enabled')),
                     ]),
-                Section::make('Rate limits')
-                    ->description('Optional caps on incoming traffic. Leave at 0 for no limit.')
+                Section::make('Limits')
+                    ->description('Caps on incoming traffic. 0 means no limit.')
                     ->schema([
+                        TextInput::make('ingest_max_event_kb')
+                            ->label('Maximum event size')
+                            ->helperText('A single error event larger than this is dropped, and users with email alerts are told (at most once an hour per project). Sentry\'s own limit is 1,024 KB. 0 allows anything up to the 20 MB request limit.')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(20480)
+                            ->suffix('KB')
+                            ->required(),
                         TextInput::make('ingest_rate_limit_per_minute')
                             ->label('Error events per minute, per project')
                             ->helperText('0 means unlimited. Above the limit, apps are told to back off and their events are dropped.')

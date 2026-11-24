@@ -56,6 +56,14 @@ class Settings
     }
 
     /**
+     * The largest single event stored, in bytes; 0 means unlimited.
+     */
+    public function ingestMaxEventBytes(): int
+    {
+        return max(0, (int) $this->get('ingest.max_event_kb', config('vedette.ingest.max_event_kb'))) * 1024;
+    }
+
+    /**
      * API requests allowed per user per minute; 0 means unlimited.
      */
     public function apiRateLimitPerMinute(): int
@@ -66,7 +74,7 @@ class Settings
     /**
      * Current values for the Settings page form.
      *
-     * @return array{alerts_enabled: bool, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, api_rate_limit_per_minute: int}
+     * @return array{alerts_enabled: bool, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int}
      */
     public function formState(): array
     {
@@ -77,12 +85,13 @@ class Settings
             'spike_window_minutes' => $this->spikeWindowMinutes(),
             'spike_mute_minutes' => $this->spikeMuteMinutes(),
             'ingest_rate_limit_per_minute' => $this->ingestRateLimitPerMinute(),
+            'ingest_max_event_kb' => intdiv($this->ingestMaxEventBytes(), 1024),
             'api_rate_limit_per_minute' => $this->apiRateLimitPerMinute(),
         ];
     }
 
     /**
-     * @param  array{alerts_enabled: bool, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, api_rate_limit_per_minute: int}  $state
+     * @param  array{alerts_enabled: bool, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int}  $state
      */
     public function saveFormState(array $state): void
     {
@@ -93,6 +102,7 @@ class Settings
             'alerts.spike.window_minutes' => (int) $state['spike_window_minutes'],
             'alerts.spike.mute_minutes' => (int) $state['spike_mute_minutes'],
             'ingest.rate_limit_per_minute' => (int) $state['ingest_rate_limit_per_minute'],
+            'ingest.max_event_kb' => (int) $state['ingest_max_event_kb'],
             'api.rate_limit_per_minute' => (int) $state['api_rate_limit_per_minute'],
         ]);
     }
