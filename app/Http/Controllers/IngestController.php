@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\IngestCors;
 use App\Ingest\Envelope;
 use App\Ingest\EnvelopeItem;
 use App\Ingest\EnvelopeParser;
@@ -13,6 +14,7 @@ use App\Models\Project;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -82,6 +84,15 @@ class IngestController extends Controller
         }
 
         return response()->json(['id' => $responseId]);
+    }
+
+    /**
+     * OPTIONS on either endpoint: a browser's CORS preflight. The IngestCors
+     * middleware answers it before this is reached.
+     */
+    public function preflight(): Response
+    {
+        return response()->noContent();
     }
 
     /**
@@ -175,9 +186,10 @@ class IngestController extends Controller
     {
         $key = $this->keyFromHeader($request) ?? $request->query('sentry_key') ?? $envelopeKey;
 
-        $project = ctype_digit($projectId)
-            ? Project::query()->find((int) $projectId)
-            : null;
+        // The IngestCors middleware has usually loaded the project already.
+        $project = $request->attributes->has(IngestCors::PROJECT)
+            ? $request->attributes->get(IngestCors::PROJECT)
+            : (ctype_digit($projectId) ? Project::query()->find((int) $projectId) : null);
 
         if (! is_string($key) || $project === null || ! hash_equals($project->public_key, $key)) {
             return $this->error('Invalid project or key.', 403);

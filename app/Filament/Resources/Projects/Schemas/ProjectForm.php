@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Projects\Schemas;
 
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 
@@ -18,6 +19,25 @@ class ProjectForm
         'python' => 'Python',
         'other' => 'Other',
     ];
+
+    /**
+     * Lower case, no trailing slash, no duplicates; nothing (or "*" among
+     * others) means any origin.
+     *
+     * @param  array<int, mixed>|null  $origins
+     * @return list<string>
+     */
+    public static function normaliseOrigins(?array $origins): array
+    {
+        $origins = collect($origins)
+            ->filter(fn (mixed $origin): bool => is_string($origin))
+            ->map(fn (string $origin): string => strtolower(rtrim(trim($origin), '/')))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return $origins->isEmpty() || $origins->contains('*') ? ['*'] : $origins->all();
+    }
 
     public static function configure(Schema $schema): Schema
     {
@@ -39,6 +59,16 @@ class ProjectForm
                     ->helperText('Optional. Used later to link issues to the code.')
                     ->maxLength(255)
                     ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? trim($state) : null),
+                TagsInput::make('allowed_origins')
+                    ->label('Allowed origins')
+                    ->placeholder('https://shop.example.com')
+                    ->helperText('Only for JavaScript SDKs running in a browser: the sites that may send errors with this project\'s DSN. * allows any site. Wildcards such as https://*.example.com work. Server-side SDKs such as Laravel are not affected.')
+                    ->default(['*'])
+                    ->nestedRecursiveRules(['string', 'max:255', 'regex:/^(\*|(https?:\/\/)?[a-z0-9*]([a-z0-9*.-]*[a-z0-9*])?(:\d{1,5})?\/?)$/i'])
+                    ->validationMessages(['*.regex' => 'Use * or an origin such as https://shop.example.com (no path).'])
+                    ->formatStateUsing(fn (?array $state): array => blank($state) ? ['*'] : $state)
+                    ->dehydrateStateUsing(fn (?array $state): array => static::normaliseOrigins($state))
+                    ->columnSpanFull(),
             ]);
     }
 }

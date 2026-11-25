@@ -24,6 +24,7 @@ class ProjectResource extends JsonResource
             'platform' => $this->platform,
             'repository' => $this->repository,
             'dsn' => $this->dsn(),
+            'allowed_origins' => $this->allowedOrigins(),
             'unresolved_issues_count' => $this->aggregate('unresolved_issues_count', fn (mixed $value): int => (int) $value),
             'issues_count' => $this->aggregate('issues_count', fn (mixed $value): int => (int) $value),
             'last_event_at' => $this->aggregate('issues_max_last_seen', fn (mixed $value): ?string => $value === null ? null : (string) $value),

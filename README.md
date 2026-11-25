@@ -18,6 +18,8 @@ Then point the SDK at Vedette using the DSN from your project page:
 SENTRY_LARAVEL_DSN=https://<public_key>@vedette.test/<project_id>
 ```
 
+JavaScript SDKs running in a browser work too. Each project has an **Allowed origins** list (any site by default) that limits which websites may report with its DSN.
+
 ## Testing locally
 
 Vedette reports its own errors to itself. With `APP_ENV=local`:

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'slug', 'platform', 'repository'])]
+#[Fillable(['name', 'slug', 'platform', 'repository', 'allowed_origins'])]
 #[Hidden(['public_key'])]
 class Project extends Model
 {
@@ -23,6 +23,58 @@ class Project extends Model
             $project->public_key ??= static::generatePublicKey();
             $project->slug ??= static::uniqueSlugFor($project->name);
         });
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'allowed_origins' => 'array',
+        ];
+    }
+
+    /**
+     * The sites whose browsers may report to this project; ["*"] means any.
+     *
+     * @return list<string>
+     */
+    public function allowedOrigins(): array
+    {
+        $origins = array_values(array_filter((array) $this->allowed_origins, fn (mixed $origin): bool => is_string($origin) && $origin !== ''));
+
+        return $origins === [] ? ['*'] : $origins;
+    }
+
+    public function allowsAnyOrigin(): bool
+    {
+        return in_array('*', $this->allowedOrigins(), true);
+    }
+
+    /**
+     * Whether a browser on the given origin (e.g. "https://shop.example.com")
+     * may report here. Patterns may use "*" wildcards, and a pattern without
+     * a scheme ("*.example.com") matches the origin's host.
+     */
+    public function allowsOrigin(string $origin): bool
+    {
+        if ($this->allowsAnyOrigin()) {
+            return true;
+        }
+
+        $origin = strtolower(rtrim(trim($origin), '/'));
+        $host = parse_url($origin, PHP_URL_HOST);
+        $port = parse_url($origin, PHP_URL_PORT);
+        $hostWithPort = is_string($host) ? $host.($port ? ':'.$port : '') : null;
+
+        foreach ($this->allowedOrigins() as $pattern) {
+            $pattern = strtolower(rtrim(trim($pattern), '/'));
+            $subject = str_contains($pattern, '://') ? $origin : ($hostWithPort ?? $origin);
+
+            if (Str::is($pattern, $subject) || (is_string($host) && ! str_contains($pattern, '://') && Str::is($pattern, $host))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
