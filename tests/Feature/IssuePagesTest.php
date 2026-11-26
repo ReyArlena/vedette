@@ -225,6 +225,19 @@ test('the issues list shows how long ago an issue was first seen', function () {
         ->assertTableColumnFormattedStateSet('first_seen', '3 days', $issue);
 });
 
+test('the project column is hidden while the list is filtered to one project', function () {
+    $project = Project::factory()->create();
+    Issue::factory()->for($project)->create();
+
+    Livewire::test(ListIssues::class)
+        ->loadTable()
+        ->assertTableColumnVisible('project.name')
+        ->set('tableFilters.project_id.value', $project->id)
+        ->assertTableColumnHidden('project.name')
+        ->set('tableFilters.project_id.value', '')
+        ->assertTableColumnVisible('project.name');
+});
+
 test('the issue list heading names the filtered project', function () {
     $project = Project::factory()->create(['name' => 'Storefront']);
 

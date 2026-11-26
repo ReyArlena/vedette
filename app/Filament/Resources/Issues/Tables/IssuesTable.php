@@ -16,6 +16,7 @@ use Filament\Actions\ViewAction;
 use Filament\Support\Enums\FontFamily;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -44,6 +45,8 @@ class IssuesTable
                     ->description(fn (Issue $record): ?string => $record->culprit),
                 TextColumn::make('project.name')
                     ->label('Project')
+                    // Every row would say the same thing while one project is picked.
+                    ->hidden(fn (HasTable $livewire): bool => filled($livewire->tableFilters['project_id']['value'] ?? null))
                     ->toggleable(),
                 TextColumn::make('times_seen')
                     ->label('Events')
