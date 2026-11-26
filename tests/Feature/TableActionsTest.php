@@ -1,11 +1,13 @@
 <?php
 
+use App\Filament\Resources\Issues\IssueResource;
 use App\Filament\Resources\Issues\Pages\ListIssues;
 use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Widgets\TopIssues;
 use App\Models\Event;
 use App\Models\Issue;
+use App\Models\Project;
 use App\Models\User;
 use Filament\Actions\ActionGroup;
 use Livewire\Livewire;
@@ -15,7 +17,6 @@ beforeEach(function () {
 });
 
 dataset('tables', [
-    'projects' => [ListProjects::class, fn () => Issue::factory()->create()->project],
     'users' => [ListUsers::class, fn () => User::factory()->create()],
     'busiest issues' => [TopIssues::class, fn () => Event::factory()->create()->issue],
 ]);
@@ -48,6 +49,20 @@ test('clicking an issue row opens the issue and its actions sit in one Actions b
         ->and($actions[0]->getLabel())->toBe('Actions');
 });
 
+test('clicking a project row opens its issues and its actions sit in one Actions button', function () {
+    $project = Project::factory()->create();
+    $table = Livewire::test(ListProjects::class)->instance()->getTable();
+
+    $actions = $table->getRecordActions();
+
+    expect($table->getRecordUrl($project))->toBe(IssueResource::urlForProject($project))
+        ->and($table->getRecordAction($project))->toBeNull()
+        ->and($table->getActionsColumnLabel())->toBe('Actions')
+        ->and($actions)->toHaveCount(1)
+        ->and($actions[0])->toBeInstanceOf(ActionGroup::class)
+        ->and($actions[0]->getLabel())->toBe('Actions');
+});
+
 test('issues can still be opened from the list', function () {
     $issue = Issue::factory()->create();
 
@@ -63,7 +78,7 @@ test('row actions name what they act on', function () {
         ->values()
         ->all();
 
-    expect($labels(ListProjects::class))->toBe(['View project', 'View issues', 'Edit project'])
+    expect($labels(ListProjects::class))->toBe(['View issues', 'View project', 'Edit project'])
         ->and($labels(ListUsers::class))->toBe(['Edit user'])
         ->and($labels(ListIssues::class))->toContain('View issue')
         ->and($labels(TopIssues::class))->toBe(['View issue']);

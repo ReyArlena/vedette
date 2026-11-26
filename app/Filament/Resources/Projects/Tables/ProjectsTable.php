@@ -52,16 +52,16 @@ class ProjectsTable
                     ->placeholder('Never'),
             ])
             ->defaultSort('name')
-            ->recordUrl(null)
+            ->recordUrl(fn (Project $record): string => IssueResource::urlForProject($record))
             ->recordAction(null)
             ->actionsColumnLabel('Actions')
             ->recordActions([
                 ActionGroup::make([
-                    ViewAction::make()->label('View project'),
                     Action::make('issues')
                         ->label('View issues')
                         ->icon(Heroicon::OutlinedBugAnt)
                         ->url(fn (Project $record): string => IssueResource::urlForProject($record)),
+                    ViewAction::make()->label('View project'),
                     EditAction::make()->label('Edit project'),
                 ])
                     ->label('Actions')
