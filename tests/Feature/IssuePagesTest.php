@@ -254,7 +254,11 @@ test('the panel and login page show the logo, sized so the top bar keeps its hei
         ->assertOk()
         ->assertSee('images/logo.png', false)
         ->assertSee('height: 1.75rem', false)
-        ->assertSee('alt="Vedette logo"', false);
+        ->assertSee('alt="Vedette logo"', false)
+        ->assertSee('images/favicon.png', false);
+
+    expect(filesize(public_path('favicon.ico')))->toBeGreaterThan(0)
+        ->and(file_exists(public_path('images/favicon.png')))->toBeTrue();
 
     auth()->logout();
 
