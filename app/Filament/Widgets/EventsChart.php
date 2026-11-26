@@ -122,7 +122,12 @@ class EventsChart extends ChartWidget
             'interaction' => ['mode' => 'index', 'intersect' => false],
             'plugins' => [
                 // One line needs no legend: the heading names it.
-                'legend' => ['display' => count($this->getCachedData()['datasets'] ?? []) > 1, 'position' => 'bottom'],
+                'legend' => [
+                    'display' => count($this->getCachedData()['datasets'] ?? []) > 1,
+                    'position' => 'bottom',
+                    // Show each project as a line in its solid colour, not the faint fill.
+                    'labels' => ['usePointStyle' => true, 'pointStyle' => 'line', 'pointStyleWidth' => 22],
+                ],
                 'tooltip' => ['mode' => 'index', 'intersect' => false],
             ],
             'scales' => [
@@ -162,16 +167,29 @@ class EventsChart extends ChartWidget
             'label' => $label,
             'data' => $data,
             'borderColor' => $color,
-            'backgroundColor' => $color,
+            // Same look as the small trend lines in the stats above: a soft
+            // curve with a faint wash of the line colour underneath. "monotone"
+            // eases in and out of flat stretches and never dips below zero,
+            // which the default curve does at this size.
+            'backgroundColor' => $this->translucent($color, 0.1),
+            'fill' => 'start',
+            'cubicInterpolationMode' => 'monotone',
             'borderWidth' => 2,
             'pointRadius' => 0,
             'pointHoverRadius' => 4,
             'pointHitRadius' => 12,
-            // Smooth like the small trend lines above; "monotone" keeps the
-            // curve from dipping below zero between points.
-            'cubicInterpolationMode' => 'monotone',
-            'tension' => 0.4,
-            'fill' => false,
+            'pointBackgroundColor' => $color,
+            'pointHoverBackgroundColor' => $color,
         ];
+    }
+
+    /**
+     * "#338ced" at the given opacity, as an rgba() colour.
+     */
+    protected function translucent(string $hex, float $opacity): string
+    {
+        [$red, $green, $blue] = array_map('hexdec', str_split(ltrim($hex, '#'), 2));
+
+        return "rgba({$red}, {$green}, {$blue}, {$opacity})";
     }
 }

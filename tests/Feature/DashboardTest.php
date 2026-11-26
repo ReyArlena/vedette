@@ -161,9 +161,11 @@ test('the events stat says when yesterday had none', function () {
     Livewire::test(IssueStatsOverview::class)->assertSee('None yesterday');
 });
 
-test('the events chart draws smooth lines that cannot dip below zero', function () {
+test('the events chart draws a smooth line with a faint fill in the same colour', function () {
     $dataset = chartData()['datasets'][0];
 
-    expect($dataset['tension'])->toBeGreaterThan(0)
-        ->and($dataset['cubicInterpolationMode'])->toBe('monotone');
+    expect($dataset['cubicInterpolationMode'])->toBe('monotone')
+        ->and($dataset['fill'])->toBe('start')
+        ->and($dataset['borderColor'])->toBe('#338ced')
+        ->and($dataset['backgroundColor'])->toBe('rgba(51, 140, 237, 0.1)');
 });
