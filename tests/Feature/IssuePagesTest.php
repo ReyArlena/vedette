@@ -246,3 +246,20 @@ test('urls are always generated as https and forwarded headers from a proxy are 
 
     expect($seen)->toBe(['ip' => '203.0.113.9', 'secure' => true, 'host' => 'vedette.example.com']);
 });
+
+test('the panel and login page show the logo, sized so the top bar keeps its height', function () {
+    expect(file_exists(public_path('images/logo.png')))->toBeTrue();
+
+    $this->get(IssueResource::getUrl('index'))
+        ->assertOk()
+        ->assertSee('images/logo.png', false)
+        ->assertSee('height: 1.75rem', false)
+        ->assertSee('alt="Vedette logo"', false);
+
+    auth()->logout();
+
+    $this->get('/login')
+        ->assertOk()
+        ->assertSee('images/logo.png', false)
+        ->assertSee('height: 2.75rem', false);
+});

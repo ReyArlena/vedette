@@ -30,6 +30,10 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('')
             ->brandName('Vedette')
+            ->brandLogo(fn (): string => asset('images/logo.png'))
+            // The top bar is 4rem tall, so 1.75rem leaves it as it is. The
+            // login page has room for a larger logo above the form.
+            ->brandLogoHeight(fn (): string => request()->routeIs('filament.admin.auth.*') ? '2.75rem' : '1.75rem')
             ->spa()
             ->darkMode(true, isForced: true)
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<meta name="robots" content="noindex, nofollow, noarchive">')
