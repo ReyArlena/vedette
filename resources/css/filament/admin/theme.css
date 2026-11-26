@@ -32,17 +32,33 @@
     @apply lg:border-e lg:border-gray-950/5 lg:bg-white dark:lg:border-white/10 dark:lg:bg-gray-900;
 }
 
-/* The issues toolbar starts with project and status dropdowns from a render
-   hook. Filament's toolbar expects two children and pushes the second to the
-   far side, so keep the bulk action buttons beside the dropdowns and send
-   the search and filters to the far side instead. */
+/* The issues toolbar starts with project, status and level dropdowns from a
+   render hook. Filament's toolbar expects two children and pushes the second
+   to the far side, so lay it out here instead: dropdowns, then the bulk
+   action button while rows are ticked, then the search box taking the rest
+   of the row. */
 .fi-ta-header-toolbar:has(> .fi-ta-toolbar-filters) {
+    /* The bulk actions slot is empty until rows are ticked. Its buttons carry
+       the gap, so an empty slot leaves no extra space. */
     & > .fi-ta-actions {
-        margin-inline-start: 0;
+        margin-inline-start: -1rem;
+
+        & > * {
+            margin-inline-start: 1rem;
+        }
     }
 
     & > :not(.fi-ta-actions, .fi-ta-toolbar-filters) {
-        margin-inline-start: auto;
+        flex: 1 1 0%;
+        margin-inline-start: 0;
+
+        & .fi-ta-search-field {
+            flex: 1 1 0%;
+
+            & > .fi-input-wrp {
+                width: 100%;
+            }
+        }
     }
 }
 
