@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Resources\Issues\IssueResource;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
@@ -65,15 +66,24 @@ test('the project key can be rotated', function () {
     expect($project->fresh()->public_key)->not->toBe($oldKey);
 });
 
-test('global search lists projects before issues', function () {
+test('a global search result opens that project\'s issues', function () {
+    $project = Project::factory()->create(['name' => 'Checkout']);
+
+    $result = Filament::getGlobalSearchProvider()->getResults('Checkout')->getCategories()['projects'][0];
+
+    expect($result->url)->toBe(IssueResource::urlForProject($project));
+});
+
+test('global search finds projects only', function () {
     Issue::factory()->create(['title' => 'Checkout failed']);
+    User::factory()->create(['name' => 'Checkout Charlie']);
     Project::factory()->create(['name' => 'Checkout']);
 
     $categories = array_keys(
         Filament::getGlobalSearchProvider()->getResults('Checkout')->getCategories()->all()
     );
 
-    expect($categories)->toBe(['projects', 'issues']);
+    expect($categories)->toBe(['projects']);
 });
 
 test('a project can store an optional git repository', function () {
@@ -164,5 +174,6 @@ test('the projects table and global search match a pasted dsn', function () {
 
     $results = Filament::getGlobalSearchProvider()->getResults($project->public_key)->getCategories()->all();
 
-    expect($results['projects']->pluck('title')->all())->toBe(['Storefront']);
+    expect($results['projects'])->toHaveCount(1)
+        ->and((string) $results['projects'][0]->title->toHtml())->toContain('Storefront');
 });

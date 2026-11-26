@@ -26,8 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tables load their rows after the page has rendered and show 100 rows a page.
 - The primary colour is Catppuccin rosewater.
 - Breadcrumbs are no longer shown.
+- The search box in the top bar is wider, sits in the middle, finds projects only (shown with their favicons) and takes focus with Ctrl K (Cmd K on a Mac).
 - Settings is the last item in the sidebar.
 - The Actions button on table rows shows only its icon.
+- Ctrl Shift K (Cmd Shift K on a Mac) focuses a table's search box, which shows the key binding.
+- Choosing a project in the top bar search opens its issues.
 - The issues list hides its Project column while it is filtered to one project.
 - The dashboard charts start on the last 30 days.
 - The issues list filters on one level at a time.

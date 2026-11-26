@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Projects;
 
+use App\Filament\Resources\Issues\IssueResource;
 use App\Filament\Resources\Projects\Pages\CreateProject;
 use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
@@ -16,8 +17,10 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use UnitEnum;
 
 class ProjectResource extends Resource
@@ -56,6 +59,36 @@ class ProjectResource extends Resource
     protected static function applyGlobalSearchAttributeConstraints(Builder $query, string $search): void
     {
         app(ProjectLookup::class)->filter($query, $search);
+    }
+
+    /**
+     * Search results need each project's favicon, but not the image itself.
+     *
+     * @return Builder<Project>
+     */
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()
+            ->with(['favicon' => fn (HasOne $query) => $query->select(['id', 'project_id', 'updated_at'])]);
+    }
+
+    /**
+     * The project's name with its favicon, or its first letter in a box.
+     */
+    public static function getGlobalSearchResultTitle(Model $record): string|Htmlable
+    {
+        return view('filament.projects.option', [
+            'name' => $record->name,
+            'favicon' => $record->favicon?->url(),
+        ]);
+    }
+
+    /**
+     * A search result opens the project's issues, not the project page.
+     */
+    public static function getGlobalSearchResultUrl(Model $record): string
+    {
+        return IssueResource::urlForProject($record);
     }
 
     /**

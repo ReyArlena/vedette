@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Support\Favicons\FaviconFetcher;
 use App\Support\Favicons\PublicHostResolver;
 use Database\Factories\ProjectFaviconFactory;
+use Filament\Facades\Filament;
+use Filament\GlobalSearch\GlobalSearchResult;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -224,4 +226,16 @@ test('the project dropdown search matches project names', function () {
     Project::factory()->create(['name' => 'Backoffice']);
 
     expect(array_keys(Livewire::test(ListIssues::class)->instance()->projectOptions('front')))->toBe([$match->id]);
+});
+
+test('global search results show each project with its favicon, or its first letter', function () {
+    $withIcon = Project::factory()->create(['name' => 'Storefront shop']);
+    $favicon = ProjectFavicon::factory()->for($withIcon)->create();
+    Project::factory()->create(['name' => 'Storefront admin']);
+
+    $titles = Filament::getGlobalSearchProvider()->getResults('Storefront')->getCategories()['projects']
+        ->map(fn (GlobalSearchResult $result): string => (string) $result->title->toHtml());
+
+    expect($titles->first(fn (string $title): bool => str_contains($title, 'Storefront shop')))->toContain('src="'.e($favicon->url()).'"')
+        ->and($titles->first(fn (string $title): bool => str_contains($title, 'Storefront admin')))->toContain('>S</span>')->not->toContain('<img');
 });

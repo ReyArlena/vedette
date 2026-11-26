@@ -25,6 +25,11 @@ class UserResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /**
+     * The search box in the top bar finds projects only.
+     */
+    protected static bool $isGloballySearchable = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Platform';
 
     protected static ?int $navigationSort = 3;

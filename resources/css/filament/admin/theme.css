@@ -80,3 +80,59 @@
         @apply text-color-700 dark:text-color-400;
     }
 }
+
+/* The project search sits in the middle of the top bar on wide screens, and
+   its results drop down at the same width as the box. */
+@media (width >= 64rem) {
+    .fi-topbar .fi-global-search-ctn {
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-start: 50%;
+        width: min(48rem, 50vw);
+        translate: -50% -50%;
+
+        &:dir(rtl) {
+            translate: 50% -50%;
+        }
+    }
+
+    .fi-topbar .fi-global-search-results-ctn {
+        inset-inline: 0;
+        width: auto;
+        max-width: none;
+    }
+}
+
+/* Key bindings shown at the end of a search box, as a muted key cap: the
+   top bar search's own suffix, and the one added after table search boxes. */
+.fi-key-cap,
+.fi-global-search-field .fi-input-wrp-suffix .fi-input-wrp-label {
+    @apply rounded-md bg-gray-950/5 px-1.5 py-0.5 font-sans text-xs font-medium whitespace-nowrap text-gray-500 ring-1 ring-gray-950/10 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10;
+}
+
+/* The table search key cap comes after the search box in the markup. It
+   takes no room of its own and is drawn over the end of the box, and it is
+   hidden when the table has no search box. */
+.fi-ta-search-shortcut {
+    display: none;
+}
+
+.fi-ta-search-field + .fi-ta-search-shortcut {
+    display: block;
+    position: relative;
+    width: 0;
+    min-height: 0;
+    margin-inline: -1.5rem 0.5rem;
+    pointer-events: none;
+
+    & > .fi-key-cap {
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-end: 0;
+        translate: 0 -50%;
+    }
+}
+
+.fi-ta-search-field:has(+ .fi-ta-search-shortcut) .fi-input {
+    padding-inline-end: 7.5rem;
+}

@@ -30,6 +30,11 @@ class IssueResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'title';
 
+    /**
+     * The search box in the top bar finds projects only.
+     */
+    protected static bool $isGloballySearchable = false;
+
     protected static string|UnitEnum|null $navigationGroup = 'Monitoring';
 
     protected static ?int $navigationSort = 2;
