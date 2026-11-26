@@ -75,6 +75,12 @@ class IssuesTable
                     ->options(Level::class)
                     ->multiple(),
             ])
+            ->filtersTriggerAction(fn (Action $action): Action => $action
+                ->button()
+                ->label('Filters')
+                ->icon(Heroicon::Funnel)
+                ->outlined()
+                ->color('primary'))
             ->persistFiltersInSession()
             ->poll('30s')
             ->recordUrl(fn (Issue $record): string => IssueResource::getUrl('view', ['record' => $record]))
