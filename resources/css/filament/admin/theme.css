@@ -25,3 +25,9 @@
     --gray-900: oklch(0.435 0.043 279.325); /* text */
     --gray-950: oklch(0.391 0.041 280.63);
 }
+
+/* The sidebar shares the top bar's surface (Mocha mantle), so the two frame
+   the darker page background. The hairline matches the top bar's edge. */
+.fi-sidebar {
+    @apply lg:border-e lg:border-gray-950/5 lg:bg-white dark:lg:border-white/10 dark:lg:bg-gray-900;
+}

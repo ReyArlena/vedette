@@ -24,4 +24,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tables load their rows after the page has rendered and show 100 rows a page.
 - The primary colour is Catppuccin rosewater.
 - Breadcrumbs are no longer shown.
+- The sidebar has the same surface colour as the top bar, set apart from the page background.
 - Events are kept forever by default. Retention used to be 30 days; set a period on the Settings page to prune old events again.
