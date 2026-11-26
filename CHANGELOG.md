@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Event retention can be set on the Settings page.
 - Age column in the issues list, showing how long ago an issue was first seen. It replaces the hidden First seen column.
+- Searchable project dropdown in the issues list toolbar, kept in step with the Project filter.
 
 ### Changed
 

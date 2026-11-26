@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
 use App\Filament\Catppuccin;
+use App\Filament\Resources\Issues\Pages\ListIssues;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -15,7 +16,9 @@ use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\View\TablesRenderHook;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -42,6 +45,7 @@ class AdminPanelProvider extends PanelProvider
             ->breadcrumbs(false)
             ->sidebarWidth('16rem')
             ->darkMode(true, isForced: true)
+            ->renderHook(TablesRenderHook::TOOLBAR_START, fn (): View => view('filament.issues.project-switcher'), scopes: ListIssues::class)
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<meta name="robots" content="noindex, nofollow, noarchive">')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login(Login::class)

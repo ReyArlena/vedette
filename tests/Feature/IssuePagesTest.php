@@ -49,6 +49,29 @@ test('the issue list can be filtered by project', function () {
         ->assertCanNotSeeTableRecords([$other]);
 });
 
+test('choosing a project in the toolbar dropdown filters the list and sets the Project filter', function () {
+    $project = Project::factory()->create();
+    $mine = Issue::factory()->for($project)->create();
+    $other = Issue::factory()->create();
+
+    Livewire::test(ListIssues::class)
+        ->loadTable()
+        ->assertSchemaStateSet(['value' => null], 'projectSwitcher')
+        ->set('tableFilters.project_id.value', $project->id)
+        ->assertCanSeeTableRecords([$mine])
+        ->assertCanNotSeeTableRecords([$other])
+        ->assertSet('tableDeferredFilters.project_id.value', $project->id);
+});
+
+test('the toolbar dropdown follows the Project filter', function () {
+    $project = Project::factory()->create();
+
+    Livewire::test(ListIssues::class)
+        ->loadTable()
+        ->filterTable('project_id', $project->id)
+        ->assertSchemaStateSet(['value' => $project->id], 'projectSwitcher');
+});
+
 test('issues can be resolved from the list', function () {
     $issue = Issue::factory()->create();
 

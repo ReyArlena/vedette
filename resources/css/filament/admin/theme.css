@@ -31,3 +31,22 @@
 .fi-sidebar {
     @apply lg:border-e lg:border-gray-950/5 lg:bg-white dark:lg:border-white/10 dark:lg:bg-gray-900;
 }
+
+/* The issues toolbar has a project dropdown from a render hook, which lands
+   before the toolbar buttons. Show it right after them (next to Select) and
+   keep the search and filters on the far side. */
+.fi-ta-header-toolbar:has(> .fi-ta-project-switcher) {
+    & > .fi-ta-actions {
+        order: 0;
+        margin-inline-start: 0;
+    }
+
+    & > .fi-ta-project-switcher {
+        order: 1;
+    }
+
+    & > :not(.fi-ta-actions, .fi-ta-project-switcher) {
+        order: 2;
+        margin-inline-start: auto;
+    }
+}
