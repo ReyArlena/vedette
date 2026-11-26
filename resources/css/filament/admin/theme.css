@@ -32,21 +32,21 @@
     @apply lg:border-e lg:border-gray-950/5 lg:bg-white dark:lg:border-white/10 dark:lg:bg-gray-900;
 }
 
-/* The issues toolbar has project and status dropdowns from a render hook,
-   which lands before the bulk action buttons. Show them after those buttons
-   and keep the search and filters on the far side. */
+/* The issues toolbar starts with project and status dropdowns from a render
+   hook. Filament's toolbar expects two children and pushes the second to the
+   far side, so keep the bulk action buttons beside the dropdowns and send
+   the search and filters to the far side instead. */
 .fi-ta-header-toolbar:has(> .fi-ta-toolbar-filters) {
     & > .fi-ta-actions {
-        order: 0;
         margin-inline-start: 0;
     }
 
-    & > .fi-ta-toolbar-filters {
-        order: 1;
-    }
-
     & > :not(.fi-ta-actions, .fi-ta-toolbar-filters) {
-        order: 2;
         margin-inline-start: auto;
     }
+}
+
+/* Table toolbars keep the same space on every side of their controls. */
+.fi-ta-ctn .fi-ta-header-toolbar {
+    @apply px-3 sm:px-3;
 }
