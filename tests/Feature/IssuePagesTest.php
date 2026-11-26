@@ -303,7 +303,7 @@ test('the sidebar links to horizon in a new tab', function () {
 test('the sidebar is grouped into monitoring and platform sections', function () {
     $this->get(IssueResource::getUrl('index'))
         ->assertOk()
-        ->assertSeeInOrder(['Dashboard', 'Monitoring', 'Projects', 'Issues', 'Platform', 'Horizon', 'Settings', 'Users']);
+        ->assertSeeInOrder(['Dashboard', 'Monitoring', 'Projects', 'Issues', 'Platform', 'Horizon', 'Users', 'API tokens', 'Settings']);
 });
 
 test('responses tell crawlers not to index and robots.txt disallows everything', function () {

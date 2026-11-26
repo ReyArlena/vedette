@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tables load their rows after the page has rendered and show 100 rows a page.
 - The primary colour is Catppuccin rosewater.
 - Breadcrumbs are no longer shown.
+- Settings is the last item in the sidebar.
 - The dashboard charts start on the last 30 days.
 - The issues list filters on one level at a time.
 - The Debug level is shown in blue, like Info.
