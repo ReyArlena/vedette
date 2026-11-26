@@ -16,6 +16,7 @@ use Filament\Actions\ViewAction;
 use Filament\Support\Enums\FontFamily;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
@@ -77,12 +78,10 @@ class IssuesTable
                 SelectFilter::make('level')
                     ->options(Level::class),
             ])
-            ->filtersTriggerAction(fn (Action $action): Action => $action
-                ->button()
-                ->label('Filters')
-                ->icon(Heroicon::Funnel)
-                ->outlined()
-                ->color('primary'))
+            // The dropdowns in the toolbar (see ListIssues) are the filter
+            // controls, so Filament's own panel and pills stay out of sight.
+            ->filtersLayout(FiltersLayout::Hidden)
+            ->hiddenFilterIndicators()
             ->persistFiltersInSession()
             ->poll('30s')
             ->recordUrl(fn (Issue $record): string => IssueResource::getUrl('view', ['record' => $record]))
