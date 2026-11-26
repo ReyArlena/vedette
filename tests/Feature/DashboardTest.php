@@ -119,13 +119,20 @@ test('top issues are ordered by events in the last 24 hours', function () {
         ->assertCanNotSeeTableRecords([$stale]);
 });
 
+test('the dashboard charts start on the last 30 days', function (string $chart) {
+    Livewire::test($chart)->assertSet('filter', '30d');
+})->with([
+    'events' => [EventsChart::class],
+    'top projects' => [TopProjectsChart::class],
+]);
+
 test('top projects are ranked by events in the selected range', function () {
     [$quiet, $busy, $old] = Project::factory()->count(3)->create();
     Event::factory()->for(Issue::factory()->for($quiet))->create(['received_at' => now()]);
     Event::factory()->for(Issue::factory()->for($busy))->count(3)->create(['received_at' => now()]);
     Event::factory()->for(Issue::factory()->for($old))->count(9)->create(['received_at' => now()->subDays(3)]);
 
-    $component = Livewire::test(TopProjectsChart::class);
+    $component = Livewire::test(TopProjectsChart::class)->set('filter', '24h');
     $dayData = (fn () => $this->getData())->call($component->instance());
 
     expect($dayData['labels'])->toBe([$busy->name, $quiet->name])

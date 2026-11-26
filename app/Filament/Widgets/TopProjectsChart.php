@@ -22,7 +22,7 @@ class TopProjectsChart extends ChartWidget
 
     protected int|string|array $columnSpan = 'full';
 
-    public ?string $filter = '24h';
+    public ?string $filter = '30d';
 
     public const LIMIT = 10;
 

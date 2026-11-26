@@ -27,7 +27,7 @@ class EventsChart extends ChartWidget
 
     protected int|string|array $columnSpan = 'full';
 
-    public ?string $filter = '24h';
+    public ?string $filter = '30d';
 
     /**
      * Categorical palette in fixed slot order: Catppuccin Mocha blue, peach,
