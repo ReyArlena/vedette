@@ -65,6 +65,7 @@ class ProjectsTable
                     EditAction::make()->label('Edit project'),
                 ])
                     ->label('Actions')
+                    ->hiddenLabel()
                     ->button()
                     ->color('gray'),
             ])

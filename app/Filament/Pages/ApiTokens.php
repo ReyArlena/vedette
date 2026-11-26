@@ -92,6 +92,7 @@ class ApiTokens extends Page implements HasTable
                         ->action(fn (PersonalAccessToken $record) => $record->delete()),
                 ])
                     ->label('Actions')
+                    ->hiddenLabel()
                     ->button()
                     ->color('gray'),
             ]);

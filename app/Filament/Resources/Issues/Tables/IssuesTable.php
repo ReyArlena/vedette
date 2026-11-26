@@ -106,6 +106,7 @@ class IssuesTable
                         ->action(fn (Issue $record) => $record->unresolve()),
                 ])
                     ->label('Actions')
+                    ->hiddenLabel()
                     ->button()
                     ->color('gray'),
             ])

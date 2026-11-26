@@ -46,6 +46,7 @@ class UsersTable
                     EditAction::make()->label('Edit user'),
                 ])
                     ->label('Actions')
+                    ->hiddenLabel()
                     ->button()
                     ->color('gray'),
             ])

@@ -61,6 +61,7 @@ class TopIssues extends TableWidget
                         ->url(fn (Issue $record): string => IssueResource::getUrl('view', ['record' => $record])),
                 ])
                     ->label('Actions')
+                    ->hiddenLabel()
                     ->button()
                     ->color('gray'),
             ])
