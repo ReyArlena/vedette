@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Projects\Tables;
 
-use App\Filament\RecordSelectionToggle;
 use App\Filament\Resources\Issues\IssueResource;
 use App\Filament\Resources\Projects\Schemas\ProjectForm;
 use App\Models\Project;
@@ -23,7 +22,7 @@ class ProjectsTable
 {
     public static function configure(Table $table): Table
     {
-        return RecordSelectionToggle::configure($table)
+        return $table
             ->columns([
                 TextColumn::make('name')
                     // Matches name, slug, repository, or a pasted DSN or key.
@@ -70,7 +69,6 @@ class ProjectsTable
                     ->color('gray'),
             ])
             ->toolbarActions([
-                RecordSelectionToggle::action(),
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
                         ->modalDescription('This also deletes all of the selected projects\' issues and events. This cannot be undone.'),

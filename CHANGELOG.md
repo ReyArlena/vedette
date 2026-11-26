@@ -21,7 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clicking a row in the projects list opens that project's issues, and View issues is the first item in its Actions menu.
 - The issues list shows the level and status as badges above the title, in one Issue column.
 - The issues list has a labelled Filters button in place of the small funnel icon.
-- Bulk selection checkboxes in the issues, projects and users lists stay hidden until Select is pressed.
 - Tables load their rows after the page has rendered and show 100 rows a page.
 - The primary colour is Catppuccin rosewater.
 - Breadcrumbs are no longer shown.

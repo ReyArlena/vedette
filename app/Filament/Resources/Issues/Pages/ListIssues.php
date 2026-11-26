@@ -15,11 +15,6 @@ class ListIssues extends ListRecords
     protected static string $resource = IssueResource::class;
 
     /**
-     * Whether the bulk selection checkboxes are showing, see RecordSelectionToggle.
-     */
-    public bool $isSelectingRecords = false;
-
-    /**
      * "Issues: <project>" while the list is filtered to a single project.
      */
     public function getTitle(): string|Htmlable

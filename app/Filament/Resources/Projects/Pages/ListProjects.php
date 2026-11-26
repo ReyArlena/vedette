@@ -10,11 +10,6 @@ class ListProjects extends ListRecords
 {
     protected static string $resource = ProjectResource::class;
 
-    /**
-     * Whether the bulk selection checkboxes are showing, see RecordSelectionToggle.
-     */
-    public bool $isSelectingRecords = false;
-
     protected function getHeaderActions(): array
     {
         return [

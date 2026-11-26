@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
-use App\Filament\RecordSelectionToggle;
 use App\Models\User;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -16,7 +15,7 @@ class UsersTable
 {
     public static function configure(Table $table): Table
     {
-        return RecordSelectionToggle::configure($table)
+        return $table
             ->columns([
                 TextColumn::make('name')
                     ->searchable()
@@ -51,7 +50,6 @@ class UsersTable
                     ->color('gray'),
             ])
             ->toolbarActions([
-                RecordSelectionToggle::action(),
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),

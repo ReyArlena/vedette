@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Issues\Tables;
 
 use App\Enums\IssueStatus;
 use App\Enums\Level;
-use App\Filament\RecordSelectionToggle;
 use App\Filament\Resources\Issues\IssueResource;
 use App\Models\Issue;
 use Carbon\CarbonInterface;
@@ -26,7 +25,7 @@ class IssuesTable
 {
     public static function configure(Table $table): Table
     {
-        return RecordSelectionToggle::configure($table)
+        return $table
             ->columns([
                 TextColumn::make('title')
                     ->label('Issue')
@@ -113,7 +112,6 @@ class IssuesTable
                     ->color('gray'),
             ])
             ->toolbarActions([
-                RecordSelectionToggle::action(),
                 BulkActionGroup::make([
                     static::statusBulkAction('resolve', 'Resolve', Heroicon::OutlinedCheckCircle, IssueStatus::Resolved),
                     static::statusBulkAction('ignore', 'Ignore', Heroicon::OutlinedEyeSlash, IssueStatus::Ignored),

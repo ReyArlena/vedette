@@ -10,7 +10,6 @@ use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -84,21 +83,3 @@ test('row actions name what they act on', function () {
         ->and($labels(ListIssues::class))->toContain('View issue')
         ->and($labels(TopIssues::class))->toBe(['View issue']);
 });
-
-test('bulk selection checkboxes only show while selecting', function (string $component) {
-    $list = Livewire::test($component);
-
-    expect($list->instance()->getTable()->isSelectionEnabled())->toBeFalse();
-
-    $list->callAction(TestAction::make('toggleRecordSelection')->table());
-
-    expect($list->instance()->getTable()->isSelectionEnabled())->toBeTrue();
-
-    $list->callAction(TestAction::make('toggleRecordSelection')->table());
-
-    expect($list->instance()->getTable()->isSelectionEnabled())->toBeFalse();
-})->with([
-    'issues' => [ListIssues::class],
-    'projects' => [ListProjects::class],
-    'users' => [ListUsers::class],
-]);
