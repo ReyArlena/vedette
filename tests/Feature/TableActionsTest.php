@@ -15,7 +15,6 @@ beforeEach(function () {
 });
 
 dataset('tables', [
-    'issues' => [ListIssues::class, fn () => Issue::factory()->create()],
     'projects' => [ListProjects::class, fn () => Issue::factory()->create()->project],
     'users' => [ListUsers::class, fn () => User::factory()->create()],
     'busiest issues' => [TopIssues::class, fn () => Event::factory()->create()->issue],
@@ -34,6 +33,20 @@ test('rows are not clickable and actions sit in one Actions button', function (s
         ->and($actions[0])->toBeInstanceOf(ActionGroup::class)
         ->and($actions[0]->getLabel())->toBe('Actions');
 })->with('tables');
+
+test('clicking an issue row opens the issue and its actions sit in one Actions button', function () {
+    $issue = Issue::factory()->create();
+    $table = Livewire::test(ListIssues::class)->instance()->getTable();
+
+    $actions = $table->getRecordActions();
+
+    expect($table->getRecordUrl($issue))->toBe(route('filament.admin.resources.issues.view', $issue))
+        ->and($table->getRecordAction($issue))->toBeNull()
+        ->and($table->getActionsColumnLabel())->toBe('Actions')
+        ->and($actions)->toHaveCount(1)
+        ->and($actions[0])->toBeInstanceOf(ActionGroup::class)
+        ->and($actions[0]->getLabel())->toBe('Actions');
+});
 
 test('issues can still be opened from the list', function () {
     $issue = Issue::factory()->create();

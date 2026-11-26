@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Issues\Tables;
 
 use App\Enums\IssueStatus;
 use App\Enums\Level;
+use App\Filament\Resources\Issues\IssueResource;
 use App\Models\Issue;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -75,7 +76,7 @@ class IssuesTable
             ])
             ->persistFiltersInSession()
             ->poll('30s')
-            ->recordUrl(null)
+            ->recordUrl(fn (Issue $record): string => IssueResource::getUrl('view', ['record' => $record]))
             ->recordAction(null)
             ->actionsColumnLabel('Actions')
             ->recordActions([

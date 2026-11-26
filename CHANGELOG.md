@@ -15,4 +15,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The panel and its charts use the Catppuccin Mocha colours, with slightly tighter corners.
 - Pages use the full width of the window, so tables are no longer capped on wide screens.
+- Clicking a row in the issues list opens the issue.
 - Events are kept forever by default. Retention used to be 30 days; set a period on the Settings page to prune old events again.
