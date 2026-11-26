@@ -128,6 +128,16 @@ test('the issues list shows the level and status above the title in the Issue co
         ->assertSeeInOrder(['Fatal', 'Unresolved', 'Queue backlog']);
 });
 
+test('the issues list shows how long ago an issue was first seen', function () {
+    $this->freezeTime();
+
+    $issue = Issue::factory()->create(['first_seen' => now()->subDays(3), 'last_seen' => now()]);
+
+    Livewire::test(ListIssues::class)
+        ->loadTable()
+        ->assertTableColumnFormattedStateSet('first_seen', '3 days', $issue);
+});
+
 test('the issue list heading names the filtered project', function () {
     $project = Project::factory()->create(['name' => 'Storefront']);
 

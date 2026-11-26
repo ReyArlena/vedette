@@ -7,6 +7,7 @@ use App\Enums\Level;
 use App\Filament\RecordSelectionToggle;
 use App\Filament\Resources\Issues\IssueResource;
 use App\Models\Issue;
+use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -55,11 +56,10 @@ class IssuesTable
                     ->dateTimeTooltip()
                     ->sortable(),
                 TextColumn::make('first_seen')
-                    ->label('First seen')
-                    ->since()
+                    ->label('Age')
+                    ->formatStateUsing(fn (CarbonInterface $state): string => $state->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE))
                     ->dateTimeTooltip()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->sortable(),
                 TextColumn::make('last_release')
                     ->label('Release')
                     ->fontFamily(FontFamily::Mono)
