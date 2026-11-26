@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\IssueStatus;
+use App\Enums\Level;
 use App\Filament\Resources\Issues\IssueResource;
 use App\Filament\Resources\Issues\Pages\ListIssues;
 use App\Filament\Resources\Issues\Pages\ViewIssue;
@@ -11,6 +12,7 @@ use App\Models\User;
 use App\Notifications\IssueAlert;
 use App\Support\Settings;
 use Filament\Actions\Testing\TestAction;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
@@ -113,6 +115,14 @@ test('message events render their message', function () {
     $this->get(IssueResource::getUrl('view', ['record' => $issue]))
         ->assertOk()
         ->assertSee('Queue backlog is growing');
+});
+
+test('the issues list shows the level and status above the title in the Issue column', function () {
+    $issue = Issue::factory()->create(['title' => 'Queue backlog', 'level' => Level::Fatal]);
+
+    Livewire::test(ListIssues::class)
+        ->assertTableColumnExists('title', fn (TextColumn $column): bool => $column->getLabel() === 'Issue', $issue)
+        ->assertSeeInOrder(['Fatal', 'Unresolved', 'Queue backlog']);
 });
 
 test('the issue list heading names the filtered project', function () {

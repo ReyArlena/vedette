@@ -17,6 +17,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 
 class IssuesTable
@@ -25,14 +26,16 @@ class IssuesTable
     {
         return $table
             ->columns([
-                TextColumn::make('level')
-                    ->badge()
-                    ->sortable(),
                 TextColumn::make('title')
+                    ->label('Issue')
                     ->searchable(['title', 'culprit'])
                     ->weight('medium')
                     ->wrap()
                     ->limit(160)
+                    ->description(fn (Issue $record): View => view('filament.issues.partials.badges', [
+                        'level' => $record->level,
+                        'status' => $record->status,
+                    ]), position: 'above')
                     ->description(fn (Issue $record): ?string => $record->culprit),
                 TextColumn::make('project.name')
                     ->label('Project')
@@ -58,8 +61,6 @@ class IssuesTable
                     ->fontFamily(FontFamily::Mono)
                     ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('status')
-                    ->badge(),
             ])
             ->defaultSort('last_seen', 'desc')
             ->filters([
