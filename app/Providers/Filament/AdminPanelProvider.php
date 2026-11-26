@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\Login;
 use App\Filament\Catppuccin;
 use App\Filament\Resources\Issues\Pages\ListIssues;
+use App\Filament\Resources\Issues\Pages\ViewIssue;
 use App\Http\Controllers\ProjectFaviconController;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -49,6 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearchKeyBindings(['mod+k'])
             ->globalSearchFieldKeyBindingSuffix()
             ->darkMode(true, isForced: true)
+            ->renderHook(PanelsRenderHook::PAGE_START, fn (): View => view('filament.issues.project-line'), scopes: ViewIssue::class)
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_AFTER, fn (): View => view('filament.search-escape'))
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn (): View => view('filament.tables.search-shortcut'))
             ->renderHook(TablesRenderHook::TOOLBAR_START, fn (): View => view('filament.issues.toolbar-filters'), scopes: ListIssues::class)

@@ -137,14 +137,22 @@
     padding-inline-end: 7.5rem;
 }
 
-/* An issue's heading is its error message: often long, sometimes one
-   unbroken string. Keep it smaller than a page title and let it break
-   anywhere, so it never runs off the page. */
-.fi-resource-issues.fi-resource-view-record-page {
-    & .fi-header-heading {
-        @apply text-lg sm:text-xl;
+/* An issue's page: the project (favicon and name) sits just above the
+   heading. The heading is the error message, often long and sometimes one
+   unbroken string, so it is smaller than a page title and kept to one line;
+   the full message is in the event below. */
+.fi-issue-project-line {
+    @apply -mb-6 flex w-fit items-center pt-8 text-sm font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200;
+}
 
-        overflow-wrap: anywhere;
+.fi-resource-issues.fi-resource-view-record-page {
+    & .fi-header > div:first-child:not(.fi-header-actions-ctn) {
+        width: 100%;
+        min-width: 0;
+    }
+
+    & .fi-header-heading {
+        @apply truncate text-lg sm:text-xl;
     }
 
     & .fi-header-subheading {

@@ -115,6 +115,15 @@ class Project extends Model
     }
 
     /**
+     * Where the panel loads this project's favicon from, or null when it
+     * has none. Reads only what the URL needs, never the image itself.
+     */
+    public function faviconUrl(): ?string
+    {
+        return $this->favicon()->select(['id', 'project_id', 'updated_at'])->first()?->url();
+    }
+
+    /**
      * @return HasMany<Event, $this>
      */
     public function events(): HasMany

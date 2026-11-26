@@ -250,6 +250,16 @@ test('the issue list heading names the filtered project', function () {
         ->assertDontSee('Issues: Storefront');
 });
 
+test('the issue page names its project above the heading, linking to the project\'s issues', function () {
+    $project = Project::factory()->create(['name' => 'Storefront']);
+    $issue = Issue::factory()->for($project)->create(['title' => 'Checkout failed']);
+    Event::factory()->for($issue)->create();
+
+    $this->get(IssueResource::getUrl('view', ['record' => $issue]))
+        ->assertOk()
+        ->assertSeeInOrder(['href="'.e(IssueResource::urlForProject($project)).'"', 'Storefront', 'fi-header-heading'], false);
+});
+
 test('pages show no breadcrumbs', function () {
     $issue = Issue::factory()->create();
     Event::factory()->for($issue)->create();
