@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\Login;
 use App\Filament\Catppuccin;
 use App\Filament\Resources\Issues\Pages\ListIssues;
+use App\Http\Controllers\ProjectFaviconController;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -24,6 +25,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -48,6 +50,12 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(TablesRenderHook::TOOLBAR_START, fn (): View => view('filament.issues.toolbar-filters'), scopes: ListIssues::class)
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<meta name="robots" content="noindex, nofollow, noarchive">')
             ->viteTheme('resources/css/filament/admin/theme.css')
+            // Stored project favicons, behind the panel's sign-in like every page.
+            ->authenticatedRoutes(function (): void {
+                Route::get('projects/{project}/favicon', ProjectFaviconController::class)
+                    ->whereNumber('project')
+                    ->name('projects.favicon');
+            })
             ->login(Login::class)
             ->colors([
                 'primary' => Color::hex('#dc8a78'),

@@ -6,10 +6,12 @@ use App\Enums\IssueStatus;
 use App\Enums\Level;
 use App\Filament\Resources\Issues\IssueResource;
 use App\Models\Project;
+use App\Models\ProjectFavicon;
 use Filament\Forms\Components\Select;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Computed;
 
 class ListIssues extends ListRecords
@@ -40,11 +42,36 @@ class ListIssues extends ListRecords
                 Select::make('value')
                     ->hiddenLabel()
                     ->placeholder('All projects')
-                    ->options(fn (): array => ['' => 'All projects'] + Project::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn (): array => ['' => 'All projects'] + $this->projectOptions())
+                    ->allowHtml()
                     ->selectablePlaceholder(false)
                     ->searchable()
+                    ->getSearchResultsUsing(fn (string $search): array => $this->projectOptions($search))
                     ->live(),
             ]);
+    }
+
+    /**
+     * Projects for the dropdown, each with its favicon or, without one, a
+     * small box holding its first letter. Labels are HTML.
+     *
+     * @return array<int, string>
+     */
+    public function projectOptions(?string $search = null): array
+    {
+        $favicons = ProjectFavicon::query()->get(['id', 'project_id', 'updated_at'])->keyBy('project_id');
+
+        return Project::query()
+            ->when(filled($search), fn (Builder $query) => $query->whereLike('name', '%'.addcslashes((string) $search, '%_\\').'%'))
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->mapWithKeys(fn (Project $project): array => [
+                $project->id => view('filament.projects.option', [
+                    'name' => $project->name,
+                    'favicon' => $favicons->get($project->id)?->url(),
+                ])->render(),
+            ])
+            ->all();
     }
 
     /**

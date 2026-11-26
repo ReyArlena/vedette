@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Jobs\FetchProjectFavicon;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'slug', 'platform', 'repository', 'allowed_origins', 'domains'])]
@@ -22,6 +24,13 @@ class Project extends Model
         static::creating(function (Project $project): void {
             $project->public_key ??= static::generatePublicKey();
             $project->slug ??= static::uniqueSlugFor($project->name);
+        });
+
+        // The favicon comes from the domains, so fetch it again when they change.
+        static::saved(function (Project $project): void {
+            if ($project->wasChanged('domains') || ($project->wasRecentlyCreated && $project->domains() !== [])) {
+                FetchProjectFavicon::dispatch($project->id)->afterCommit();
+            }
         });
     }
 
@@ -95,6 +104,14 @@ class Project extends Model
     public function issues(): HasMany
     {
         return $this->hasMany(Issue::class);
+    }
+
+    /**
+     * @return HasOne<ProjectFavicon, $this>
+     */
+    public function favicon(): HasOne
+    {
+        return $this->hasOne(ProjectFavicon::class);
     }
 
     /**

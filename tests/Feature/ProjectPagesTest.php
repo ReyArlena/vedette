@@ -5,11 +5,13 @@ use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Filament\Resources\Projects\Pages\ViewProject;
 use App\Filament\Resources\Projects\ProjectResource;
+use App\Jobs\FetchProjectFavicon;
 use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -87,6 +89,8 @@ test('a project can store an optional git repository', function () {
 });
 
 test('a project can store several domains', function () {
+    Queue::fake([FetchProjectFavicon::class]);
+
     Livewire::test(CreateProject::class)
         ->fillForm([
             'name' => 'Storefront',
