@@ -40,6 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->spa()
             ->maxContentWidth(Width::Full)
             ->breadcrumbs(false)
+            ->sidebarWidth('16rem')
             ->darkMode(true, isForced: true)
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<meta name="robots" content="noindex, nofollow, noarchive">')
             ->viteTheme('resources/css/filament/admin/theme.css')
