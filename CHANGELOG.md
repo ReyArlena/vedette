@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Actions button on table rows shows only its icon.
 - Ctrl Shift K (Cmd Shift K on a Mac) focuses a table's search box, which shows the key binding.
 - Esc clears the search box it is pressed in.
+- The heading on an issue's page is smaller and wraps long error messages.
 - Choosing a project in the top bar search opens its issues.
 - The issues list hides its Project column while it is filtered to one project.
 - The dashboard charts start on the last 30 days.

@@ -136,3 +136,18 @@
 .fi-ta-search-field:has(+ .fi-ta-search-shortcut) .fi-input {
     padding-inline-end: 7.5rem;
 }
+
+/* An issue's heading is its error message: often long, sometimes one
+   unbroken string. Keep it smaller than a page title and let it break
+   anywhere, so it never runs off the page. */
+.fi-resource-issues.fi-resource-view-record-page {
+    & .fi-header-heading {
+        @apply text-lg sm:text-xl;
+
+        overflow-wrap: anywhere;
+    }
+
+    & .fi-header-subheading {
+        overflow-wrap: anywhere;
+    }
+}
