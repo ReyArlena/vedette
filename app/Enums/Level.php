@@ -39,7 +39,7 @@ enum Level: string implements HasColor, HasLabel
     public function getColor(): string
     {
         return match ($this) {
-            self::Debug => 'gray',
+            self::Debug => 'info',
             self::Info => 'info',
             self::Warning => 'warning',
             self::Error => 'danger',
