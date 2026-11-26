@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'slug', 'platform', 'repository', 'allowed_origins'])]
+#[Fillable(['name', 'slug', 'platform', 'repository', 'allowed_origins', 'domains'])]
 #[Hidden(['public_key'])]
 class Project extends Model
 {
@@ -29,6 +29,7 @@ class Project extends Model
     {
         return [
             'allowed_origins' => 'array',
+            'domains' => 'array',
         ];
     }
 
@@ -42,6 +43,17 @@ class Project extends Model
         $origins = array_values(array_filter((array) $this->allowed_origins, fn (mixed $origin): bool => is_string($origin) && $origin !== ''));
 
         return $origins === [] ? ['*'] : $origins;
+    }
+
+    /**
+     * The sites this project runs on, as entered (a host or a URL), in the
+     * order they were given.
+     *
+     * @return list<string>
+     */
+    public function domains(): array
+    {
+        return array_values(array_filter((array) $this->domains, fn (mixed $domain): bool => is_string($domain) && $domain !== ''));
     }
 
     public function allowsAnyOrigin(): bool

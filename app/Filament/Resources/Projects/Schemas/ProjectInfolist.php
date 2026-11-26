@@ -47,6 +47,11 @@ class ProjectInfolist
                             ->formatStateUsing(fn (string $state): string => $state === '*' ? '* (any site)' : $state)
                             ->badge()
                             ->color('gray'),
+                        TextEntry::make('domains')
+                            ->state(fn (Project $record): array => $record->domains())
+                            ->badge()
+                            ->color('gray')
+                            ->placeholder('-'),
                         TextEntry::make('unresolved_issues_count')
                             ->label('Unresolved issues')
                             ->numeric(),

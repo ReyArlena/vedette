@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Event retention can be set on the Settings page.
+- Projects can list the domains they run on, on the project form and in the API.
 - Age column in the issues list, showing how long ago an issue was first seen. It replaces the hidden First seen column.
 - Project, status and level dropdowns in the issues list toolbar, kept in step with the matching filters. The project one is searchable, and a dropdown that is filtering is coloured.
 

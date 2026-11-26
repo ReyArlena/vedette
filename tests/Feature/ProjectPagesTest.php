@@ -86,6 +86,35 @@ test('a project can store an optional git repository', function () {
     $this->get(ProjectResource::getUrl('view', ['record' => $project]))->assertSee('owner/storefront');
 });
 
+test('a project can store several domains', function () {
+    Livewire::test(CreateProject::class)
+        ->fillForm([
+            'name' => 'Storefront',
+            'platform' => 'php',
+            'domains' => ['Shop.Example.com', 'https://www.example.com/', 'shop.example.com'],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Project::query()->sole()->domains)->toBe(['shop.example.com', 'https://www.example.com']);
+});
+
+test('domains are optional', function () {
+    Livewire::test(CreateProject::class)
+        ->fillForm(['name' => 'Storefront', 'platform' => 'php'])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Project::query()->sole()->domains)->toBeNull();
+});
+
+test('a domain must be a host or a url', function () {
+    Livewire::test(CreateProject::class)
+        ->fillForm(['name' => 'Storefront', 'platform' => 'php', 'domains' => ['not a domain']])
+        ->call('create')
+        ->assertHasFormErrors(['domains.0']);
+});
+
 test('the git repository can be left blank', function () {
     Livewire::test(CreateProject::class)
         ->fillForm(['name' => 'Storefront', 'platform' => 'php', 'repository' => ''])

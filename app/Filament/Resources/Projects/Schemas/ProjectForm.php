@@ -39,6 +39,25 @@ class ProjectForm
         return $origins->isEmpty() || $origins->contains('*') ? ['*'] : $origins->all();
     }
 
+    /**
+     * Lower case, no trailing slash, no duplicates, order kept; null when
+     * there are none.
+     *
+     * @param  array<int, mixed>|null  $domains
+     * @return list<string>|null
+     */
+    public static function normaliseDomains(?array $domains): ?array
+    {
+        $domains = collect($domains)
+            ->filter(fn (mixed $domain): bool => is_string($domain))
+            ->map(fn (string $domain): string => strtolower(rtrim(trim($domain), '/')))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return $domains->isEmpty() ? null : $domains->all();
+    }
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -68,6 +87,15 @@ class ProjectForm
                     ->validationMessages(['*.regex' => 'Use * or an origin such as https://shop.example.com (no path).'])
                     ->formatStateUsing(fn (?array $state): array => blank($state) ? ['*'] : $state)
                     ->dehydrateStateUsing(fn (?array $state): array => static::normaliseOrigins($state))
+                    ->columnSpanFull(),
+                TagsInput::make('domains')
+                    ->label('Domains')
+                    ->placeholder('shop.example.com')
+                    ->helperText('Optional. The sites this project runs on. Add as many as you need, as a domain or a full URL.')
+                    ->nestedRecursiveRules(['string', 'max:255', 'regex:/^(https?:\/\/)?[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?(\/\S*)?$/i'])
+                    ->validationMessages(['*.regex' => 'Use a domain such as shop.example.com or a URL such as https://shop.example.com.'])
+                    ->formatStateUsing(fn (?array $state): array => $state ?? [])
+                    ->dehydrateStateUsing(fn (?array $state): ?array => static::normaliseDomains($state))
                     ->columnSpanFull(),
             ]);
     }
