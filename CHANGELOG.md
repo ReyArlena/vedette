@@ -22,4 +22,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The issues list has a labelled Filters button in place of the small funnel icon.
 - Bulk selection checkboxes in the issues, projects and users lists stay hidden until Select is pressed.
 - Tables load their rows after the page has rendered and show 100 rows a page.
+- The primary colour is Catppuccin rosewater.
 - Events are kept forever by default. Retention used to be 30 days; set a period on the Settings page to prune old events again.

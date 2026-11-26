@@ -12,6 +12,7 @@ use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
@@ -43,7 +44,7 @@ class AdminPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login(Login::class)
             ->colors([
-                'primary' => Catppuccin::Red,
+                'primary' => Color::hex('#dc8a78'),
                 'danger' => Catppuccin::Red,
                 'gray' => Catppuccin::Mocha,
                 'info' => Catppuccin::Sapphire,
