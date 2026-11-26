@@ -15,6 +15,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 use Illuminate\Support\Str;
+use Symfony\Component\Mime\Email;
 
 /**
  * Sent when an issue is new, comes back after being resolved, or spikes.
@@ -49,9 +50,18 @@ class IssueAlert extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $issue = $this->issue->loadMissing('project:id,name');
-        return (new MailMessage)
+        $message = (new MailMessage)
             ->subject("[{$issue->project->name}] {$this->reason->label()}: ".Str::limit($issue->title, 120))
             ->view(['html' => 'mail.issue-alert', 'text' => 'mail.issue-alert-text'], $this->viewData($notifiable));
+
+        if ($this->reason->isUrgent()) {
+            // Flag as important: X-Priority for most clients, Importance for Outlook.
+            $message->priority(1)->withSymfonyMessage(function (Email $email): void {
+                $email->getHeaders()->addTextHeader('Importance', 'high');
+            });
+        }
+
+        return $message;
     }
 
     /**

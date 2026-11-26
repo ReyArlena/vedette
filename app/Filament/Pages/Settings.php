@@ -51,6 +51,16 @@ class Settings extends Page
                         Toggle::make('alerts_enabled')
                             ->label('Send alert emails')
                             ->live(),
+                        TextInput::make('reminder_hours')
+                            ->label('Remind about unresolved issues after')
+                            ->helperText('If an unresolved issue is still happening this long after its last email, one "still occurring" email is sent the next time it happens. Ignored issues never remind. 0 switches reminders off.')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(8760)
+                            ->suffix('hours')
+                            ->required()
+                            ->disabled(fn (Get $get): bool => ! $get('alerts_enabled')),
                     ]),
                 Section::make('Spike protection')
                     ->description('When one error in one project suddenly happens a lot, send a single "spiking" email and then pause that issue\'s spike emails. Other errors and other projects keep alerting as normal.')

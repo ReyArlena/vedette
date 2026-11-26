@@ -10,6 +10,7 @@ enum AlertReason: string
     case NewIssue = 'new';
     case Regression = 'regression';
     case Spike = 'spike';
+    case StillOccurring = 'still_occurring';
 
     public function label(): string
     {
@@ -17,6 +18,7 @@ enum AlertReason: string
             self::NewIssue => 'New issue',
             self::Regression => 'Regression',
             self::Spike => 'Spiking',
+            self::StillOccurring => 'Still occurring',
         };
     }
 
@@ -29,6 +31,15 @@ enum AlertReason: string
             self::NewIssue => '#dc2626',
             self::Regression => '#b45309',
             self::Spike => '#7c3aed',
+            self::StillOccurring => '#2563eb',
         };
+    }
+
+    /**
+     * Whether the email is flagged as high priority in mail clients.
+     */
+    public function isUrgent(): bool
+    {
+        return $this === self::Spike;
     }
 }

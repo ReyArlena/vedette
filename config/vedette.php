@@ -40,6 +40,10 @@ return [
 
     'alerts' => [
         'enabled' => (bool) env('VEDETTE_ALERTS_ENABLED', true),
+        // An unresolved issue that is still happening this many hours after
+        // its last email sends one "still occurring" reminder. 0 means never.
+        'reminder_hours' => (int) env('VEDETTE_ALERTS_REMINDER_HOURS', 24),
+
         // A project emails about events dropped for being too large at most
         // once per this many minutes; later drops are counted in the next one.
         'dropped_notice_minutes' => (int) env('VEDETTE_DROPPED_NOTICE_MINUTES', 60),

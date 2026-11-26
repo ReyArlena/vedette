@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 #[Fillable([
     'project_id', 'fingerprint', 'title', 'culprit', 'level', 'status',
-    'times_seen', 'first_seen', 'last_seen', 'last_release', 'resolved_at',
+    'times_seen', 'first_seen', 'last_seen', 'last_release', 'resolved_at', 'last_alerted_at',
 ])]
 class Issue extends Model
 {
@@ -40,6 +40,7 @@ class Issue extends Model
             'first_seen' => 'datetime',
             'last_seen' => 'datetime',
             'resolved_at' => 'datetime',
+            'last_alerted_at' => 'datetime',
         ];
     }
 

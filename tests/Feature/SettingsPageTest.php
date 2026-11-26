@@ -104,3 +104,13 @@ test('the maximum event size can be set', function () {
 
     expect(app(Settings::class)->ingestMaxEventBytes())->toBe(4096 * 1024);
 });
+
+test('the reminder gap can be set', function () {
+    Livewire::test(SettingsPage::class)
+        ->assertSchemaStateSet(['reminder_hours' => 24])
+        ->fillForm(['reminder_hours' => 48])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->reminderHours())->toBe(48);
+});

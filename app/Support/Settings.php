@@ -21,6 +21,15 @@ class Settings
         return (bool) $this->get('alerts.enabled', config('vedette.alerts.enabled'));
     }
 
+    /**
+     * Hours after an unresolved issue's last email before a "still
+     * occurring" reminder may be sent; 0 means never.
+     */
+    public function reminderHours(): int
+    {
+        return max(0, (int) $this->get('alerts.reminder_hours', config('vedette.alerts.reminder_hours')));
+    }
+
     public function spikeAlertsEnabled(): bool
     {
         return (bool) $this->get('alerts.spike.enabled', config('vedette.alerts.spike.enabled'));
@@ -74,12 +83,13 @@ class Settings
     /**
      * Current values for the Settings page form.
      *
-     * @return array{alerts_enabled: bool, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int}
+     * @return array{alerts_enabled: bool, reminder_hours: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int}
      */
     public function formState(): array
     {
         return [
             'alerts_enabled' => $this->alertsEnabled(),
+            'reminder_hours' => $this->reminderHours(),
             'spike_enabled' => $this->spikeAlertsEnabled(),
             'spike_threshold' => $this->spikeThreshold(),
             'spike_window_minutes' => $this->spikeWindowMinutes(),
@@ -91,12 +101,13 @@ class Settings
     }
 
     /**
-     * @param  array{alerts_enabled: bool, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int}  $state
+     * @param  array{alerts_enabled: bool, reminder_hours: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int}  $state
      */
     public function saveFormState(array $state): void
     {
         $this->setMany([
             'alerts.enabled' => (bool) $state['alerts_enabled'],
+            'alerts.reminder_hours' => (int) $state['reminder_hours'],
             'alerts.spike.enabled' => (bool) $state['spike_enabled'],
             'alerts.spike.threshold' => (int) $state['spike_threshold'],
             'alerts.spike.window_minutes' => (int) $state['spike_window_minutes'],
