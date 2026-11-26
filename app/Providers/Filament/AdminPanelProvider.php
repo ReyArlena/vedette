@@ -45,7 +45,7 @@ class AdminPanelProvider extends PanelProvider
             ->breadcrumbs(false)
             ->sidebarWidth('16rem')
             ->darkMode(true, isForced: true)
-            ->renderHook(TablesRenderHook::TOOLBAR_START, fn (): View => view('filament.issues.project-switcher'), scopes: ListIssues::class)
+            ->renderHook(TablesRenderHook::TOOLBAR_START, fn (): View => view('filament.issues.toolbar-filters'), scopes: ListIssues::class)
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<meta name="robots" content="noindex, nofollow, noarchive">')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login(Login::class)

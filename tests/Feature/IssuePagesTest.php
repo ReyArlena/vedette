@@ -72,6 +72,42 @@ test('the toolbar dropdown follows the Project filter', function () {
         ->assertSchemaStateSet(['value' => $project->id], 'projectSwitcher');
 });
 
+test('choosing all projects in the toolbar dropdown clears the Project filter', function () {
+    $project = Project::factory()->create();
+    $mine = Issue::factory()->for($project)->create();
+    $other = Issue::factory()->create();
+
+    Livewire::test(ListIssues::class)
+        ->loadTable()
+        ->filterTable('project_id', $project->id)
+        ->set('tableFilters.project_id.value', '')
+        ->assertCanSeeTableRecords([$mine, $other])
+        ->assertSet('tableDeferredFilters.project_id.value', '');
+});
+
+test('the toolbar status dropdown starts on unresolved and changes the Status filter', function () {
+    $open = Issue::factory()->create();
+    $resolved = Issue::factory()->resolved()->create();
+
+    Livewire::test(ListIssues::class)
+        ->loadTable()
+        ->assertSchemaStateSet(['value' => IssueStatus::Unresolved->value], 'statusSwitcher')
+        ->set('tableFilters.status.value', IssueStatus::Resolved->value)
+        ->assertCanSeeTableRecords([$resolved])
+        ->assertCanNotSeeTableRecords([$open])
+        ->assertSet('tableDeferredFilters.status.value', IssueStatus::Resolved->value);
+});
+
+test('choosing all statuses in the toolbar dropdown shows every issue', function () {
+    $open = Issue::factory()->create();
+    $resolved = Issue::factory()->resolved()->create();
+
+    Livewire::test(ListIssues::class)
+        ->loadTable()
+        ->set('tableFilters.status.value', '')
+        ->assertCanSeeTableRecords([$open, $resolved]);
+});
+
 test('issues can be resolved from the list', function () {
     $issue = Issue::factory()->create();
 
