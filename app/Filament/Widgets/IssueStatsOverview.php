@@ -37,9 +37,19 @@ class IssueStatsOverview extends StatsOverviewWidget
                 ->url(IssueResource::getUrl('index')),
             Stat::make('Events, last 24 hours', number_format($eventsLast24h))
                 ->description($this->changeDescription($eventsLast24h, $eventsPrevious24h))
-                ->descriptionIcon($eventsLast24h > $eventsPrevious24h ? Heroicon::OutlinedArrowTrendingUp : Heroicon::OutlinedArrowTrendingDown)
+                ->descriptionIcon(match ($eventsLast24h <=> $eventsPrevious24h) {
+                    1 => Heroicon::OutlinedArrowTrendingUp,
+                    -1 => Heroicon::OutlinedArrowTrendingDown,
+                    default => null,
+                })
+                // More errors is bad news, fewer is good.
+                ->descriptionColor(match ($eventsLast24h <=> $eventsPrevious24h) {
+                    1 => 'danger',
+                    -1 => 'success',
+                    default => 'gray',
+                })
                 ->chart($stats->totals('hour', 24))
-                ->color('primary'),
+                ->chartColor('primary'),
             Stat::make('New issues, last 7 days', number_format(array_sum($newIssuesPerDay)))
                 ->description(number_format(end($newIssuesPerDay)).' today')
                 ->chart($newIssuesPerDay)
@@ -47,14 +57,23 @@ class IssueStatsOverview extends StatsOverviewWidget
         ];
     }
 
+    /**
+     * Compares the last 24 hours with the 24 hours before them.
+     */
     protected function changeDescription(int $current, int $previous): string
     {
+        $before = number_format($previous).' in the 24 hours before';
+
+        if ($current === $previous) {
+            return $current === 0 ? 'None in the 24 hours before either' : 'Same as the 24 hours before';
+        }
+
         if ($previous === 0) {
-            return $current === 0 ? 'No events in the previous 24 hours either' : 'None in the previous 24 hours';
+            return "Up from {$before}";
         }
 
         $change = (int) round(($current - $previous) / $previous * 100);
 
-        return ($change >= 0 ? '+' : '').$change.'% on the previous 24 hours';
+        return ($change > 0 ? "Up {$change}%" : 'Down '.abs($change).'%').", from {$before}";
     }
 }

@@ -135,3 +135,17 @@ test('top projects are ranked by events in the selected range', function () {
 
     expect($weekData['labels'])->toBe([$old->name, $busy->name, $quiet->name]);
 });
+
+test('the events stat compares the last 24 hours with the 24 hours before in plain words', function (int $recent, int $earlier, string $expected) {
+    $issue = Issue::factory()->create();
+    Event::factory()->for($issue)->count($recent)->create(['received_at' => now()->subHours(2)]);
+    Event::factory()->for($issue)->count($earlier)->create(['received_at' => now()->subHours(30)]);
+
+    Livewire::test(IssueStatsOverview::class)->assertSee($expected);
+})->with([
+    'none before' => [57, 0, 'Up from 0 in the 24 hours before'],
+    'more than before' => [6, 4, 'Up 50%, from 4 in the 24 hours before'],
+    'fewer than before' => [2, 8, 'Down 75%, from 8 in the 24 hours before'],
+    'the same' => [3, 3, 'Same as the 24 hours before'],
+    'nothing at all' => [0, 0, 'None in the 24 hours before either'],
+]);
