@@ -114,6 +114,7 @@ test('top issues are ordered by events in the last 24 hours', function () {
     Event::factory()->for($stale)->count(9)->create(['received_at' => now()->subDays(2)]);
 
     Livewire::test(TopIssues::class)
+        ->loadTable()
         ->assertCanSeeTableRecords([$busy, $quiet], inOrder: true)
         ->assertCanNotSeeTableRecords([$stale]);
 });

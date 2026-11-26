@@ -32,6 +32,7 @@ test('the issue list shows unresolved issues by default', function () {
     $resolved = Issue::factory()->resolved()->create();
 
     Livewire::test(ListIssues::class)
+        ->loadTable()
         ->assertCanSeeTableRecords([$open])
         ->assertCanNotSeeTableRecords([$resolved]);
 });
@@ -42,6 +43,7 @@ test('the issue list can be filtered by project', function () {
     $other = Issue::factory()->create();
 
     Livewire::test(ListIssues::class)
+        ->loadTable()
         ->filterTable('project_id', $project->id)
         ->assertCanSeeTableRecords([$mine])
         ->assertCanNotSeeTableRecords([$other]);
@@ -121,6 +123,7 @@ test('the issues list shows the level and status above the title in the Issue co
     $issue = Issue::factory()->create(['title' => 'Queue backlog', 'level' => Level::Fatal]);
 
     Livewire::test(ListIssues::class)
+        ->loadTable()
         ->assertTableColumnExists('title', fn (TextColumn $column): bool => $column->getLabel() === 'Issue', $issue)
         ->assertSeeInOrder(['Fatal', 'Unresolved', 'Queue backlog']);
 });
@@ -228,6 +231,7 @@ test('a project\'s issues link keeps the unresolved filter', function () {
 
     Livewire::withQueryParams($query)
         ->test(ListIssues::class)
+        ->loadTable()
         ->assertCanSeeTableRecords([$open])
         ->assertCanNotSeeTableRecords([$resolved, $otherProject]);
 });

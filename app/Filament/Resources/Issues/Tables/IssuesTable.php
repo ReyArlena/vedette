@@ -32,6 +32,9 @@ class IssuesTable
                     ->searchable(['title', 'culprit'])
                     ->weight('medium')
                     ->wrap()
+                    // Titles can be one long unbroken string (a URL, a JSON blob);
+                    // let those break so they cannot push the other columns away.
+                    ->extraAttributes(['class' => 'wrap-anywhere'])
                     ->limit(160)
                     ->description(fn (Issue $record): View => view('filament.issues.partials.badges', [
                         'level' => $record->level,

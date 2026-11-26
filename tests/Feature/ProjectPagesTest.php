@@ -1,6 +1,7 @@
 <?php
 
 use App\Filament\Resources\Projects\Pages\CreateProject;
+use App\Filament\Resources\Projects\Pages\EditProject;
 use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Filament\Resources\Projects\Pages\ViewProject;
 use App\Filament\Resources\Projects\ProjectResource;
@@ -8,6 +9,7 @@ use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -20,8 +22,18 @@ test('projects are listed with their unresolved issue counts', function () {
     Issue::factory()->resolved()->for($project)->create();
 
     Livewire::test(ListProjects::class)
+        ->loadTable()
         ->assertCanSeeTableRecords([$project])
         ->assertTableColumnStateSet('unresolved_issues_count', 2, $project);
+});
+
+test('lists show 100 rows a page', function () {
+    Project::factory()->count(101)->create();
+
+    $records = Livewire::test(ListProjects::class)->loadTable()->instance()->getTableRecords();
+
+    expect($records->count())->toBe(100)
+        ->and($records->total())->toBe(101);
 });
 
 test('a project can be created', function () {
@@ -95,7 +107,7 @@ test('project names must be unique', function () {
 test('a project can be saved with its own name unchanged', function () {
     $project = Project::factory()->create(['name' => 'Storefront']);
 
-    Livewire::test(App\Filament\Resources\Projects\Pages\EditProject::class, ['record' => $project->getRouteKey()])
+    Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
         ->fillForm(['repository' => 'owner/storefront'])
         ->call('save')
         ->assertHasNoFormErrors();
@@ -105,13 +117,14 @@ test('the database rejects duplicate project names', function () {
     Project::factory()->create(['name' => 'Storefront']);
 
     Project::factory()->create(['name' => 'Storefront', 'slug' => 'other']);
-})->throws(Illuminate\Database\UniqueConstraintViolationException::class);
+})->throws(UniqueConstraintViolationException::class);
 
 test('the projects table and global search match a pasted dsn', function () {
     $project = Project::factory()->create(['name' => 'Storefront']);
     Project::factory()->create(['name' => 'Backoffice']);
 
     Livewire::test(ListProjects::class)
+        ->loadTable()
         ->searchTable($project->dsn())
         ->assertCanSeeTableRecords([$project])
         ->assertCountTableRecords(1);

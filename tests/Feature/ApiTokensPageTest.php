@@ -15,7 +15,9 @@ test('the page lists only your own tokens', function () {
     $this->user->createToken('mine', ['read']);
     User::factory()->create()->createToken('theirs', ['read']);
 
-    $this->get(ApiTokens::getUrl())->assertOk()->assertSee('mine')->assertDontSee('theirs');
+    $this->get(ApiTokens::getUrl())->assertOk();
+
+    Livewire::test(ApiTokens::class)->loadTable()->assertSee('mine')->assertDontSee('theirs');
 });
 
 test('a read only token can be created and is shown once', function () {

@@ -18,7 +18,7 @@ beforeEach(function () {
 test('users are listed', function () {
     $other = User::factory()->create();
 
-    Livewire::test(ListUsers::class)->assertCanSeeTableRecords([$this->me, $other]);
+    Livewire::test(ListUsers::class)->loadTable()->assertCanSeeTableRecords([$this->me, $other]);
 });
 
 test('a user can be created with a hashed password', function () {
