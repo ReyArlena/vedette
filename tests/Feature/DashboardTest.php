@@ -136,16 +136,34 @@ test('top projects are ranked by events in the selected range', function () {
     expect($weekData['labels'])->toBe([$old->name, $busy->name, $quiet->name]);
 });
 
-test('the events stat compares the last 24 hours with the 24 hours before in plain words', function (int $recent, int $earlier, string $expected) {
+test('the events stat counts today from midnight and shows yesterday for comparison', function () {
     $issue = Issue::factory()->create();
-    Event::factory()->for($issue)->count($recent)->create(['received_at' => now()->subHours(2)]);
-    Event::factory()->for($issue)->count($earlier)->create(['received_at' => now()->subHours(30)]);
+    Event::factory()->for($issue)->count(5)->create(['received_at' => now()->subHours(2)]);
+    Event::factory()->for($issue)->count(3)->create(['received_at' => now()->subHours(20)]);   // yesterday evening
+    Event::factory()->for($issue)->count(9)->create(['received_at' => now()->subDays(3)]);
 
-    Livewire::test(IssueStatsOverview::class)->assertSee($expected);
-})->with([
-    'none before' => [57, 0, 'Up from 0 in the 24 hours before'],
-    'more than before' => [6, 4, 'Up 50%, from 4 in the 24 hours before'],
-    'fewer than before' => [2, 8, 'Down 75%, from 8 in the 24 hours before'],
-    'the same' => [3, 3, 'Same as the 24 hours before'],
-    'nothing at all' => [0, 0, 'None in the 24 hours before either'],
-]);
+    Livewire::test(IssueStatsOverview::class)
+        ->assertSee('Events today')
+        ->assertSeeInOrder(['Events today', '5', '3 yesterday']);
+});
+
+test('the events stat starts again at midnight', function () {
+    $issue = Issue::factory()->create();
+    Event::factory()->for($issue)->count(4)->create(['received_at' => now()]);
+
+    $this->travelTo(now()->addDay()->startOfDay()->addMinutes(5));
+    cache()->flush();
+
+    Livewire::test(IssueStatsOverview::class)->assertSeeInOrder(['Events today', '0', '4 yesterday']);
+});
+
+test('the events stat says when yesterday had none', function () {
+    Livewire::test(IssueStatsOverview::class)->assertSee('None yesterday');
+});
+
+test('the events chart draws smooth lines that cannot dip below zero', function () {
+    $dataset = chartData()['datasets'][0];
+
+    expect($dataset['tension'])->toBeGreaterThan(0)
+        ->and($dataset['cubicInterpolationMode'])->toBe('monotone');
+});

@@ -167,7 +167,10 @@ class EventsChart extends ChartWidget
             'pointRadius' => 0,
             'pointHoverRadius' => 4,
             'pointHitRadius' => 12,
-            'tension' => 0,
+            // Smooth like the small trend lines above; "monotone" keeps the
+            // curve from dipping below zero between points.
+            'cubicInterpolationMode' => 'monotone',
+            'tension' => 0.4,
             'fill' => false,
         ];
     }
