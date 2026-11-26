@@ -39,6 +39,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight(fn (): string => request()->routeIs('filament.admin.auth.*') ? '2.75rem' : '1.75rem')
             ->spa()
             ->maxContentWidth(Width::Full)
+            ->breadcrumbs(false)
             ->darkMode(true, isForced: true)
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<meta name="robots" content="noindex, nofollow, noarchive">')
             ->viteTheme('resources/css/filament/admin/theme.css')

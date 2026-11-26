@@ -150,13 +150,13 @@ test('the issue list heading names the filtered project', function () {
         ->assertDontSee('Issues: Storefront');
 });
 
-test('the issue page breadcrumbs include its project', function () {
-    $issue = Issue::factory()->for(Project::factory()->state(['name' => 'Storefront']))->create();
+test('pages show no breadcrumbs', function () {
+    $issue = Issue::factory()->create();
     Event::factory()->for($issue)->create();
 
     $this->get(IssueResource::getUrl('view', ['record' => $issue]))
         ->assertOk()
-        ->assertSeeInOrder(['Issues', 'Storefront', 'View']);
+        ->assertDontSee('fi-breadcrumbs');
 });
 
 test('the issue page shows the request url of the event', function () {
