@@ -166,6 +166,6 @@ test('the events chart draws a smooth line with a faint fill in the same colour'
 
     expect($dataset['cubicInterpolationMode'])->toBe('monotone')
         ->and($dataset['fill'])->toBe('start')
-        ->and($dataset['borderColor'])->toBe('#338ced')
-        ->and($dataset['backgroundColor'])->toBe('rgba(51, 140, 237, 0.1)');
+        ->and($dataset['borderColor'])->toBe('#89b4fa')
+        ->and($dataset['backgroundColor'])->toBe('rgba(137, 180, 250, 0.1)');
 });

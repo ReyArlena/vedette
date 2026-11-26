@@ -13,4 +13,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The panel and its charts use the Catppuccin Mocha colours, with slightly tighter corners.
 - Events are kept forever by default. Retention used to be 30 days; set a period on the Settings page to prune old events again.

@@ -77,11 +77,11 @@ class TopProjectsChart extends ChartWidget
             'scales' => [
                 'x' => [
                     'beginAtZero' => true,
-                    'grid' => ['color' => '#303030'],
+                    'grid' => ['color' => EventsChart::GRID_COLOR],
                     'border' => ['display' => false],
-                    'ticks' => ['precision' => 0, 'color' => '#9c9c9c'],
+                    'ticks' => ['precision' => 0, 'color' => EventsChart::TICK_COLOR],
                 ],
-                'y' => ['grid' => ['display' => false], 'ticks' => ['color' => '#efefef']],
+                'y' => ['grid' => ['display' => false], 'ticks' => ['color' => EventsChart::LABEL_COLOR]],
             ],
         ];
     }

@@ -30,13 +30,23 @@ class EventsChart extends ChartWidget
     public ?string $filter = '24h';
 
     /**
-     * Dark-surface categorical palette, in fixed slot order.
+     * Categorical palette in fixed slot order: Catppuccin Mocha blue, peach,
+     * teal, yellow, pink, green, mauve and red.
      *
      * @var list<string>
      */
-    public const PALETTE = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+    public const PALETTE = ['#89b4fa', '#fab387', '#94e2d5', '#f9e2af', '#f5c2e7', '#a6e3a1', '#cba6f7', '#f38ba8'];
 
-    protected const OTHER_COLOR = '#9c9c9c';
+    /**
+     * Catppuccin Mocha neutrals for the chart furniture.
+     */
+    public const GRID_COLOR = '#313244';
+
+    public const TICK_COLOR = '#9399b2';
+
+    public const LABEL_COLOR = '#cdd6f4';
+
+    protected const OTHER_COLOR = '#7f849c';
 
     protected const MAX_PROJECT_LINES = 7;
 
@@ -131,12 +141,12 @@ class EventsChart extends ChartWidget
                 'tooltip' => ['mode' => 'index', 'intersect' => false],
             ],
             'scales' => [
-                'x' => ['grid' => ['display' => false], 'ticks' => ['maxTicksLimit' => 8, 'color' => '#9c9c9c']],
+                'x' => ['grid' => ['display' => false], 'ticks' => ['maxTicksLimit' => 8, 'color' => self::TICK_COLOR]],
                 'y' => [
                     'beginAtZero' => true,
-                    'grid' => ['color' => '#303030'],
+                    'grid' => ['color' => self::GRID_COLOR],
                     'border' => ['display' => false],
-                    'ticks' => ['precision' => 0, 'color' => '#9c9c9c'],
+                    'ticks' => ['precision' => 0, 'color' => self::TICK_COLOR],
                 ],
             ],
         ];
@@ -184,7 +194,7 @@ class EventsChart extends ChartWidget
     }
 
     /**
-     * "#338ced" at the given opacity, as an rgba() colour.
+     * "#89b4fa" at the given opacity, as an rgba() colour.
      */
     protected function translucent(string $hex, float $opacity): string
     {
