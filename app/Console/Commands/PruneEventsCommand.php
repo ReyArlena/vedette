@@ -4,23 +4,35 @@ namespace App\Console\Commands;
 
 use App\Models\Event;
 use App\Models\Issue;
+use App\Support\Settings;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('vedette:prune {--days= : Keep this many days of events (defaults to vedette.retention_days)} {--chunk=5000 : Rows deleted per query}')]
+#[Signature('vedette:prune {--days= : Keep this many days of events (defaults to the Settings page value)} {--chunk=5000 : Rows deleted per query}')]
 #[Description('Delete events past the retention window and issues left without events')]
 class PruneEventsCommand extends Command
 {
-    public function handle(): int
+    public function handle(Settings $settings): int
     {
-        $days = (int) ($this->option('days') ?? config('vedette.retention_days'));
         $chunk = max(1, (int) $this->option('chunk'));
 
-        if ($days < 1) {
-            $this->components->error('Retention must be at least one day.');
+        if ($this->option('days') === null) {
+            $days = $settings->retentionDays();
 
-            return self::FAILURE;
+            if ($days === 0) {
+                $this->components->info('Retention is off, events are kept forever. Nothing pruned.');
+
+                return self::SUCCESS;
+            }
+        } else {
+            $days = (int) $this->option('days');
+
+            if ($days < 1) {
+                $this->components->error('Retention must be at least one day.');
+
+                return self::FAILURE;
+            }
         }
 
         $cutoff = now()->subDays($days);

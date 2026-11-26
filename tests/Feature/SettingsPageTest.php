@@ -114,3 +114,20 @@ test('the reminder gap can be set', function () {
 
     expect(app(Settings::class)->reminderHours())->toBe(48);
 });
+
+test('the retention period can be set and defaults to keeping events forever', function () {
+    Livewire::test(SettingsPage::class)
+        ->assertSchemaStateSet(['retention_days' => 0])
+        ->fillForm(['retention_days' => 90])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->retentionDays())->toBe(90);
+});
+
+test('the retention period cannot be negative', function () {
+    Livewire::test(SettingsPage::class)
+        ->fillForm(['retention_days' => -1])
+        ->call('save')
+        ->assertHasFormErrors(['retention_days']);
+});

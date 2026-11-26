@@ -9,6 +9,7 @@ use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
 use App\Notifications\IssueAlert;
+use App\Support\Settings;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
@@ -222,10 +223,19 @@ test('a project\'s issues link keeps the unresolved filter', function () {
 });
 
 test('after pruning, the event counter matches the events still stored', function () {
+    app(Settings::class)->setMany(['retention.days' => 30]);
+
     $issue = Issue::factory()->create(['times_seen' => 50, 'first_seen' => now()->subDays(90)]);
     Event::factory()->for($issue)->count(2)->create(['received_at' => now()]);
 
     Livewire::test(ViewIssue::class, ['record' => $issue->getRouteKey()])->assertSee('Event 1 of 2');
+});
+
+test('while retention is off, the event counter shows the lifetime count', function () {
+    $issue = Issue::factory()->create(['times_seen' => 50, 'first_seen' => now()->subDays(90)]);
+    Event::factory()->for($issue)->count(2)->create(['received_at' => now()]);
+
+    Livewire::test(ViewIssue::class, ['record' => $issue->getRouteKey()])->assertSee('Event 1 of 50');
 });
 
 test('urls are always generated as https and forwarded headers from a proxy are trusted', function () {

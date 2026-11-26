@@ -64,12 +64,13 @@ return [
     | Retention
     |--------------------------------------------------------------------------
     |
-    | Events older than this many days are deleted by vedette:prune, along
-    | with issues that have no events left.
+    | Default for the Settings page. Events older than this many days are
+    | deleted by vedette:prune, along with issues that have no events left.
+    | 0 keeps everything forever.
     |
     */
 
-    'retention_days' => (int) env('VEDETTE_RETENTION_DAYS', 30),
+    'retention_days' => (int) env('VEDETTE_RETENTION_DAYS', 0),
 
     /*
     |--------------------------------------------------------------------------

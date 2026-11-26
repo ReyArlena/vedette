@@ -81,9 +81,18 @@ class Settings
     }
 
     /**
+     * Days of events kept before vedette:prune deletes them; 0 means
+     * events are kept forever.
+     */
+    public function retentionDays(): int
+    {
+        return max(0, (int) $this->get('retention.days', config('vedette.retention_days')));
+    }
+
+    /**
      * Current values for the Settings page form.
      *
-     * @return array{alerts_enabled: bool, reminder_hours: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int}
+     * @return array{alerts_enabled: bool, reminder_hours: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int, retention_days: int}
      */
     public function formState(): array
     {
@@ -97,11 +106,12 @@ class Settings
             'ingest_rate_limit_per_minute' => $this->ingestRateLimitPerMinute(),
             'ingest_max_event_kb' => intdiv($this->ingestMaxEventBytes(), 1024),
             'api_rate_limit_per_minute' => $this->apiRateLimitPerMinute(),
+            'retention_days' => $this->retentionDays(),
         ];
     }
 
     /**
-     * @param  array{alerts_enabled: bool, reminder_hours: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int}  $state
+     * @param  array{alerts_enabled: bool, reminder_hours: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int, retention_days: int}  $state
      */
     public function saveFormState(array $state): void
     {
@@ -115,6 +125,7 @@ class Settings
             'ingest.rate_limit_per_minute' => (int) $state['ingest_rate_limit_per_minute'],
             'ingest.max_event_kb' => (int) $state['ingest_max_event_kb'],
             'api.rate_limit_per_minute' => (int) $state['api_rate_limit_per_minute'],
+            'retention.days' => (int) $state['retention_days'],
         ]);
     }
 

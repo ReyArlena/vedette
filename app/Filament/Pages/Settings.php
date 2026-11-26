@@ -127,6 +127,19 @@ class Settings extends Page
                             ->maxValue(100000)
                             ->required(),
                     ]),
+                Section::make('Data retention')
+                    ->description('How long events are stored before they are deleted.')
+                    ->schema([
+                        TextInput::make('retention_days')
+                            ->label('Keep events for')
+                            ->helperText('Events older than this are deleted once a day, along with issues that have no events left. 0 keeps everything forever.')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(3650)
+                            ->suffix('days')
+                            ->required(),
+                    ]),
             ]);
     }
 
