@@ -49,6 +49,7 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearchKeyBindings(['mod+k'])
             ->globalSearchFieldKeyBindingSuffix()
             ->darkMode(true, isForced: true)
+            ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_AFTER, fn (): View => view('filament.search-escape'))
             ->renderHook(TablesRenderHook::TOOLBAR_SEARCH_AFTER, fn (): View => view('filament.tables.search-shortcut'))
             ->renderHook(TablesRenderHook::TOOLBAR_START, fn (): View => view('filament.issues.toolbar-filters'), scopes: ListIssues::class)
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<meta name="robots" content="noindex, nofollow, noarchive">')
