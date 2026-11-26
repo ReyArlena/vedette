@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Issues\Pages;
 
 use App\Enums\IssueStatus;
+use App\Enums\Level;
 use App\Filament\Resources\Issues\IssueResource;
 use App\Models\Project;
 use Filament\Forms\Components\Select;
@@ -56,14 +57,57 @@ class ListIssues extends ListRecords
             ->components([
                 Select::make('value')
                     ->hiddenLabel()
-                    ->placeholder('All statuses')
-                    ->options(fn (): array => ['' => 'All statuses'] + collect(IssueStatus::cases())
+                    ->placeholder('Any status')
+                    ->options(fn (): array => ['' => 'Any status'] + collect(IssueStatus::cases())
                         ->mapWithKeys(fn (IssueStatus $status): array => [$status->value => $status->getLabel()])
                         ->all())
                     ->selectablePlaceholder(false)
                     ->native(false)
                     ->live(),
             ]);
+    }
+
+    /**
+     * The level dropdown, tied to the Level filter.
+     */
+    public function levelSwitcher(Schema $schema): Schema
+    {
+        return $schema
+            ->statePath('tableFilters.level')
+            ->components([
+                Select::make('value')
+                    ->hiddenLabel()
+                    ->placeholder('Any level')
+                    ->options(fn (): array => ['' => 'Any level'] + collect(Level::cases())
+                        ->mapWithKeys(fn (Level $level): array => [$level->value => $level->getLabel()])
+                        ->all())
+                    ->selectablePlaceholder(false)
+                    ->native(false)
+                    ->live(),
+            ]);
+    }
+
+    /**
+     * The colour the level dropdown takes for the level it is filtering on,
+     * the same one the level badges use; null while it shows any level.
+     */
+    public function levelSwitcherColor(): ?string
+    {
+        return Level::tryFrom((string) ($this->tableFilters['level']['value'] ?? ''))?->getColor();
+    }
+
+    /**
+     * The Filament colour the status dropdown takes for the status it is
+     * filtering on; null while it shows any status.
+     */
+    public function statusSwitcherColor(): ?string
+    {
+        return match (IssueStatus::tryFrom((string) ($this->tableFilters['status']['value'] ?? ''))) {
+            IssueStatus::Unresolved => 'danger',
+            IssueStatus::Resolved => 'success',
+            IssueStatus::Ignored => 'info',
+            null => null,
+        };
     }
 
     #[Computed]

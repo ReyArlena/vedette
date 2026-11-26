@@ -75,8 +75,7 @@ class IssuesTable
                     ->relationship('project', 'name')
                     ->preload(),
                 SelectFilter::make('level')
-                    ->options(Level::class)
-                    ->multiple(),
+                    ->options(Level::class),
             ])
             ->filtersTriggerAction(fn (Action $action): Action => $action
                 ->button()

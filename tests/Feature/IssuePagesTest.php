@@ -98,7 +98,7 @@ test('the toolbar status dropdown starts on unresolved and changes the Status fi
         ->assertSet('tableDeferredFilters.status.value', IssueStatus::Resolved->value);
 });
 
-test('choosing all statuses in the toolbar dropdown shows every issue', function () {
+test('choosing any status in the toolbar dropdown shows every issue', function () {
     $open = Issue::factory()->create();
     $resolved = Issue::factory()->resolved()->create();
 
@@ -106,6 +106,34 @@ test('choosing all statuses in the toolbar dropdown shows every issue', function
         ->loadTable()
         ->set('tableFilters.status.value', '')
         ->assertCanSeeTableRecords([$open, $resolved]);
+});
+
+test('the toolbar level dropdown changes the Level filter', function () {
+    $warning = Issue::factory()->create(['level' => Level::Warning]);
+    $error = Issue::factory()->create(['level' => Level::Error]);
+
+    Livewire::test(ListIssues::class)
+        ->loadTable()
+        ->assertSchemaStateSet(['value' => null], 'levelSwitcher')
+        ->set('tableFilters.level.value', Level::Warning->value)
+        ->assertCanSeeTableRecords([$warning])
+        ->assertCanNotSeeTableRecords([$error])
+        ->assertSet('tableDeferredFilters.level.value', Level::Warning->value);
+});
+
+test('the toolbar dropdowns take the colour of the status and level they filter on', function () {
+    $list = Livewire::test(ListIssues::class)
+        ->loadTable()
+        ->set('tableFilters.status.value', IssueStatus::Ignored->value)
+        ->set('tableFilters.level.value', Level::Warning->value);
+
+    expect($list->instance()->statusSwitcherColor())->toBe('info')
+        ->and($list->instance()->levelSwitcherColor())->toBe('warning');
+
+    $list->set('tableFilters.status.value', '')->set('tableFilters.level.value', '');
+
+    expect($list->instance()->statusSwitcherColor())->toBeNull()
+        ->and($list->instance()->levelSwitcherColor())->toBeNull();
 });
 
 test('issues can be resolved from the list', function () {

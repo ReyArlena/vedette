@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Event retention can be set on the Settings page.
 - Age column in the issues list, showing how long ago an issue was first seen. It replaces the hidden First seen column.
-- Project and status dropdowns in the issues list toolbar, kept in step with the Project and Status filters. The project one is searchable.
+- Project, status and level dropdowns in the issues list toolbar, kept in step with the matching filters. The project one is searchable, and a dropdown that is filtering is coloured.
 
 ### Changed
 
@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tables load their rows after the page has rendered and show 100 rows a page.
 - The primary colour is Catppuccin rosewater.
 - Breadcrumbs are no longer shown.
+- The issues list filters on one level at a time.
 - The sidebar has the same surface colour as the top bar, set apart from the page background.
 - The sidebar is narrower.
 - Events are kept forever by default. Retention used to be 30 days; set a period on the Settings page to prune old events again.
