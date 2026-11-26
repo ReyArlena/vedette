@@ -17,12 +17,12 @@ class IssueInfolist
             ->columns(1)
             ->components([
                 // One small box per fact: a single row on wide screens, two
-                // rows when they no longer fit side by side.
-                Grid::make(['default' => 2, 'md' => 4, 'xl' => 7])
+                // rows when they no longer fit side by side. The project is
+                // named above the page heading instead.
+                Grid::make(['default' => 2, 'md' => 3, 'xl' => 6])
                     ->schema([
                         static::box(TextEntry::make('status')->badge()),
                         static::box(TextEntry::make('level')->badge()),
-                        static::box(TextEntry::make('project.name')->label('Project')),
                         static::box(TextEntry::make('times_seen')->label('Events')->numeric()),
                         static::box(TextEntry::make('first_seen')->label('First seen')->since()->dateTimeTooltip()),
                         static::box(TextEntry::make('last_seen')->label('Last seen')->since()->dateTimeTooltip()),
