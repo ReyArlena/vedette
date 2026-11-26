@@ -50,3 +50,15 @@
 .fi-ta-ctn .fi-ta-header-toolbar {
     @apply px-3 sm:px-3;
 }
+
+/* A toolbar dropdown that is filtering takes the look of the active filter
+   pills: primary tint, primary edge, primary text. */
+.fi-ta-toolbar-filters .fi-ta-toolbar-filter-active {
+    & .fi-input-wrp {
+        @apply bg-primary-50 ring-primary-600/10 dark:bg-primary-400/10 dark:ring-primary-400/30;
+    }
+
+    & .fi-select-input-btn {
+        @apply text-primary-700 dark:text-primary-400;
+    }
+}
