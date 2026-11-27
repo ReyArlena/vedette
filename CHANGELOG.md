@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Alert emails and the jobs behind them run on their own `alerts` queue (`VEDETTE_ALERTS_QUEUE`), worked by a second Horizon supervisor, so they no longer wait behind a backlog of events. Restart Horizon after updating. A plain queue worker needs `--queue=alerts,default`.
 - The panel and its charts use the Catppuccin Mocha colours, with slightly tighter corners.
 - Pages use the full width of the window, so tables are no longer capped on wide screens.
 - Clicking a row in the issues list opens the issue.

@@ -47,6 +47,14 @@ class IssueAlert extends Notification implements ShouldQueue
         return ['mail'];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function viaQueues(): array
+    {
+        return ['mail' => config('vedette.alerts.queue')];
+    }
+
     public function toMail(object $notifiable): MailMessage
     {
         $issue = $this->issue->loadMissing('project:id,name');

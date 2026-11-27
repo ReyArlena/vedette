@@ -31,7 +31,9 @@ class ReportDroppedEvent implements ShouldQueue
         public int $bytes,
         public int $limitBytes,
         public array $hints = [],
-    ) {}
+    ) {
+        $this->onQueue(config('vedette.alerts.queue'));
+    }
 
     public function handle(Settings $settings): void
     {

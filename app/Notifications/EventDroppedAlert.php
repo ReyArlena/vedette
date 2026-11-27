@@ -41,6 +41,14 @@ class EventDroppedAlert extends Notification implements ShouldQueue
         return ['mail'];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function viaQueues(): array
+    {
+        return ['mail' => config('vedette.alerts.queue')];
+    }
+
     public function toMail(object $notifiable): MailMessage
     {
         $size = Number::fileSize($this->bytes, precision: 1);

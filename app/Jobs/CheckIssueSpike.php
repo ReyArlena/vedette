@@ -19,7 +19,9 @@ class CheckIssueSpike implements ShouldQueue
         public int $issueId,
         public int $mutedAt,
         public int $lastEventId,
-    ) {}
+    ) {
+        $this->onQueue(config('vedette.alerts.queue'));
+    }
 
     public function handle(AlertDispatcher $alerts): void
     {

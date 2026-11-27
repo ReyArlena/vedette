@@ -48,6 +48,12 @@ return [
         // once per this many minutes; later drops are counted in the next one.
         'dropped_notice_minutes' => (int) env('VEDETTE_DROPPED_NOTICE_MINUTES', 60),
 
+        // Alert emails and the jobs that decide on them use their own queue,
+        // so they never wait behind a backlog of events. Horizon works it
+        // with the "supervisor-alerts" supervisor; a plain queue worker
+        // needs --queue=alerts,default.
+        'queue' => env('VEDETTE_ALERTS_QUEUE', 'alerts'),
+
         // One extra email when an issue gets busy: "threshold" events within
         // "window_minutes" send a spike alert, then that issue's spike alerts
         // pause for "mute_minutes". Other issues and projects are unaffected.

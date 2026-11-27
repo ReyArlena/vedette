@@ -98,6 +98,7 @@ return [
 
     'waits' => [
         'redis:default' => 60,
+        'redis:'.env('VEDETTE_ALERTS_QUEUE', 'alerts') => 60,
     ],
 
     /*
@@ -212,12 +213,33 @@ return [
             'timeout' => 60,
             'nice' => 0,
         ],
+
+        // Alert emails get their own workers, so a backlog of events on the
+        // queue above never holds them up.
+        'supervisor-alerts' => [
+            'connection' => 'redis',
+            'queue' => [env('VEDETTE_ALERTS_QUEUE', 'alerts')],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 60,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [
         'production' => [
             'supervisor-1' => [
                 'maxProcesses' => 10,
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 3,
+            ],
+            'supervisor-alerts' => [
+                'maxProcesses' => 3,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
