@@ -249,6 +249,9 @@ return [
             'supervisor-1' => [
                 'maxProcesses' => 3,
             ],
+            'supervisor-alerts' => [
+                'maxProcesses' => 3,
+            ],
         ],
     ],
 
