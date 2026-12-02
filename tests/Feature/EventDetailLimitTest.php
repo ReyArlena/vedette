@@ -1,6 +1,7 @@
 <?php
 
 use App\Filament\Resources\Issues\Pages\ViewIssue;
+use App\Jobs\OptimizeEventsTable;
 use App\Jobs\TrimEventDetails;
 use App\Models\Event;
 use App\Models\Issue;
@@ -103,9 +104,30 @@ test('a job that runs out of time queues the rest of the work', function () {
 
     (new TrimEventDetails(seconds: 0))->handle(app(EventDetailLimiter::class));
 
-    Queue::assertPushed(TrimEventDetails::class, fn (TrimEventDetails $job): bool => $job->afterIssueId === $issues[0]->id);
+    Queue::assertPushed(TrimEventDetails::class, fn (TrimEventDetails $job): bool => $job->afterIssueId === $issues[0]->id && $job->emptied === 1);
+    Queue::assertNotPushed(OptimizeEventsTable::class);
     expect(eventsWithDetails($issues[0]))->toHaveCount(1)
         ->and(eventsWithDetails($issues[1]))->toHaveCount(2);
+});
+
+test('the events table is rebuilt once the last job is done, but only when events were emptied', function (int $emptiedBefore, int $eventsOverTheLimit, bool $rebuilt) {
+    Queue::fake();
+    $issue = Issue::factory()->create(['times_seen' => 1 + $eventsOverTheLimit]);
+    Event::factory()->for($issue)->count(1 + $eventsOverTheLimit)->create();
+    app(Settings::class)->setMany(['retention.event_details_per_issue' => 1]);
+
+    (new TrimEventDetails(emptied: $emptiedBefore))->handle(app(EventDetailLimiter::class));
+
+    Queue::assertNotPushed(TrimEventDetails::class);
+    Queue::assertPushed(OptimizeEventsTable::class, $rebuilt ? 1 : 0);
+})->with([
+    'emptied by this job' => [0, 2, true],
+    'emptied by an earlier job' => [5, 0, true],
+    'nothing emptied' => [0, 0, false],
+]);
+
+test('databases whose rebuild would lock the events table are left alone', function () {
+    expect(app(EventDetailLimiter::class)->reclaimSpace())->toBeFalse();
 });
 
 test('the issue page steps back no further than the events that keep their details', function () {

@@ -15,7 +15,8 @@ use Illuminate\Foundation\Queue\Queueable;
  * It works for a bounded time and then queues itself for the rest, so a
  * large database never runs into the worker timeout. Only one job per
  * starting point is ever waiting; the limit is read when the job runs, so a
- * waiting job always applies the latest value.
+ * waiting job always applies the latest value. Once every issue is done and
+ * something was emptied, OptimizeEventsTable hands the space back.
  */
 class TrimEventDetails implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
@@ -29,10 +30,12 @@ class TrimEventDetails implements ShouldBeUniqueUntilProcessing, ShouldQueue
     /**
      * @param  int  $afterIssueId  Issues up to this id are already done.
      * @param  int  $seconds  How long one job works before handing over.
+     * @param  int  $emptied  Events emptied by the jobs before this one.
      */
     public function __construct(
         public int $afterIssueId = 0,
         public int $seconds = 30,
+        public int $emptied = 0,
     ) {}
 
     public function uniqueId(): string
@@ -42,10 +45,13 @@ class TrimEventDetails implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
     public function handle(EventDetailLimiter $details): void
     {
-        $resumeAfter = $details->trim($this->afterIssueId, $this->seconds)['resume_after'];
+        $result = $details->trim($this->afterIssueId, $this->seconds);
+        $emptied = $this->emptied + $result['emptied'];
 
-        if ($resumeAfter !== null) {
-            self::dispatch($resumeAfter, $this->seconds);
+        if ($result['resume_after'] !== null) {
+            self::dispatch($result['resume_after'], $this->seconds, $emptied);
+        } elseif ($emptied > 0) {
+            OptimizeEventsTable::dispatch();
         }
     }
 }

@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Event;
 use App\Models\Issue;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Keeps the details (the payload) of only an issue's latest events.
@@ -97,6 +98,27 @@ class EventDetailLimiter
         } while ($issueIds->count() === 500);
 
         return ['emptied' => $emptied, 'resume_after' => null];
+    }
+
+    /**
+     * Rebuild the events table so the space of emptied events goes back to
+     * the disk. MariaDB and MySQL only reuse that space otherwise; their
+     * rebuild keeps the table readable and writable while it runs. Other
+     * databases are left alone, as theirs would lock the table.
+     *
+     * @return bool Whether the table was rebuilt.
+     */
+    public function reclaimSpace(): bool
+    {
+        $connection = DB::connection();
+
+        if (! in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return false;
+        }
+
+        $connection->select('OPTIMIZE TABLE '.$connection->getQueryGrammar()->wrapTable('events'));
+
+        return true;
     }
 
     /**

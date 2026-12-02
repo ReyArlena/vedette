@@ -142,7 +142,7 @@ class Settings extends Page
                             ->required(),
                         TextInput::make('event_details_per_issue')
                             ->label('Retain stack traces for')
-                            ->helperText('Older events of the issue lose their stack trace, request and breadcrumbs, which is nearly all of the space an event uses, but stay in every count and chart. 0 retains them for every event. Lowering this clears the older ones in the background straight away.')
+                            ->helperText('Older events of the issue lose their stack trace, request and breadcrumbs, which is nearly all of the space an event uses, but stay in every count and chart. 0 retains them for every event. Lowering this clears the older ones in the background straight away, then rebuilds the events table to hand the disk space back (MariaDB and MySQL), which can take a while on a large database.')
                             ->numeric()
                             ->integer()
                             ->minValue(0)
@@ -192,7 +192,7 @@ class Settings extends Page
 
         Notification::make()
             ->title('Settings saved')
-            ->body($limitLowered ? 'Older stack traces are being cleared in the background.' : null)
+            ->body($limitLowered ? 'Older stack traces are being cleared in the background, then the disk space is handed back.' : null)
             ->success()
             ->send();
     }
