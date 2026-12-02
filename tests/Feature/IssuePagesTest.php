@@ -145,6 +145,37 @@ test('issues can be resolved from the list', function () {
     expect($issue->fresh()->status)->toBe(IssueStatus::Resolved);
 });
 
+test('filters are not remembered between visits to the issues list', function () {
+    $project = Project::factory()->create();
+
+    Livewire::test(ListIssues::class)
+        ->set('tableFilters.project_id.value', $project->id)
+        ->set('tableFilters.status.value', IssueStatus::Ignored->value)
+        ->call('updatedTableFilters');
+
+    Livewire::test(ListIssues::class)
+        ->assertSet('tableFilters.project_id.value', null)
+        ->assertSet('tableFilters.status.value', IssueStatus::Unresolved->value);
+});
+
+test('a link to the issues of a deleted project shows every project', function () {
+    $deleted = Project::factory()->create();
+    $issue = Issue::factory()->create();
+    $link = ['filters' => ['project_id' => ['value' => $deleted->id]]];
+
+    Livewire::withQueryParams($link)->test(ListIssues::class)
+        ->loadTable()
+        ->assertSet('tableFilters.project_id.value', $deleted->id)
+        ->assertCanNotSeeTableRecords([$issue]);
+
+    $deleted->delete();
+
+    Livewire::withQueryParams($link)->test(ListIssues::class)
+        ->loadTable()
+        ->assertSet('tableFilters.project_id.value', null)
+        ->assertCanSeeTableRecords([$issue]);
+});
+
 test('issues can be bulk ignored', function () {
     $issues = Issue::factory()->count(2)->create();
 

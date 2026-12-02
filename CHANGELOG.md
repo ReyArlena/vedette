@@ -54,3 +54,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Switching alert emails or spike alerts off also stops the emails already waiting in the queue, not only new ones. Email me on an issue page still sends.
 - On the Settings page, a switched off section saves what it shows. Switching alert emails off shows spike protection as off too and says why; it comes back as it was when alert emails are switched on again.
 - A setting changed while its old value was being cached is picked up within a minute instead of being ignored until the next save.
+- The issues list no longer remembers its filters between visits: its plain address always shows the unresolved issues of every project, and a link to a deleted project's issues shows every project instead of a bare id in the project dropdown.

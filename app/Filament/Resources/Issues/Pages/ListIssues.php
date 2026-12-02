@@ -29,6 +29,24 @@ class ListIssues extends ListRecords
     }
 
     /**
+     * The filters come from the address alone; nothing is remembered between
+     * visits, so the plain list address always shows every project. An old
+     * link or bookmark can still name a project that has since been deleted,
+     * which would filter the list down to nothing and show as a bare id in
+     * the dropdown, so that filter is dropped.
+     */
+    public function bootedInteractsWithTable(): void
+    {
+        parent::bootedInteractsWithTable();
+
+        $projectId = $this->tableFilters['project_id']['value'] ?? null;
+
+        if (filled($projectId) && ! Project::query()->whereKey($projectId)->exists()) {
+            $this->tableFilters['project_id']['value'] = null;
+        }
+    }
+
+    /**
      * The project dropdown in the table toolbar. It reads and writes the
      * state of the table's Project filter, so the two always agree, and a
      * change runs Filament's own updatedTableFilters() like any filter.

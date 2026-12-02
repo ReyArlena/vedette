@@ -85,7 +85,6 @@ class IssuesTable
             // controls, so Filament's own panel and pills stay out of sight.
             ->filtersLayout(FiltersLayout::Hidden)
             ->hiddenFilterIndicators()
-            ->persistFiltersInSession()
             ->poll('30s')
             ->recordUrl(fn (Issue $record): string => IssueResource::getUrl('view', ['record' => $record]))
             ->recordAction(null)
