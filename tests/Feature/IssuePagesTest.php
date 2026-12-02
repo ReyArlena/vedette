@@ -145,6 +145,15 @@ test('issues can be resolved from the list', function () {
     expect($issue->fresh()->status)->toBe(IssueStatus::Resolved);
 });
 
+test('the project dropdown lists every project, not only the first fifty', function () {
+    Project::factory()->count(2)->create();
+
+    $dropdown = Livewire::test(ListIssues::class)->instance()->getSchema('projectSwitcher')->getComponent('value');
+
+    expect($dropdown->getOptionsLimit())->toBe(0)
+        ->and($dropdown->getOptions())->toHaveCount(3);
+});
+
 test('filters are not remembered between visits to the issues list', function () {
     $project = Project::factory()->create();
 

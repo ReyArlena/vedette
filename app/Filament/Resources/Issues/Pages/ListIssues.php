@@ -50,7 +50,9 @@ class ListIssues extends ListRecords
      * The project dropdown in the table toolbar. It reads and writes the
      * state of the table's Project filter, so the two always agree, and a
      * change runs Filament's own updatedTableFilters() like any filter.
-     * The blank "All projects" option is the filter's empty state.
+     * The blank "All projects" option is the filter's empty state. Filament
+     * shows only the first 50 options of a searchable dropdown unless told
+     * otherwise; here every project is listed, so the limit is lifted.
      */
     public function projectSwitcher(Schema $schema): Schema
     {
@@ -64,6 +66,7 @@ class ListIssues extends ListRecords
                     ->allowHtml()
                     ->selectablePlaceholder(false)
                     ->searchable()
+                    ->optionsLimit(0)
                     ->getSearchResultsUsing(fn (string $search): array => $this->projectOptions($search))
                     ->live(),
             ]);
