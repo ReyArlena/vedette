@@ -4,7 +4,6 @@ use App\Jobs\OptimizeEventsTable;
 use App\Jobs\PruneEvents;
 use App\Models\Event;
 use App\Models\Issue;
-use App\Support\EventPruner;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Queue;
 
@@ -68,7 +67,7 @@ test('a prune job that runs out of time queues the rest of the work', function (
     app(Settings::class)->setMany(['retention.days' => 30]);
     Event::factory()->count(3)->create(['received_at' => now()->subDays(40)]);
 
-    (new PruneEvents(seconds: 0, chunk: 1))->handle(app(Settings::class), app(EventPruner::class));
+    app()->call([new PruneEvents(seconds: 0, chunk: 1), 'handle']);
 
     Queue::assertPushed(PruneEvents::class, fn (PruneEvents $job): bool => $job->deleted === 1 && $job->chunk === 1);
     Queue::assertNotPushed(OptimizeEventsTable::class);
@@ -81,7 +80,7 @@ test('the events table is rebuilt once pruning is done, but only when events wer
     Event::factory()->count($staleEvents)->create(['received_at' => now()->subDays(40)]);
     Event::factory()->create(['received_at' => now()]);
 
-    (new PruneEvents(deleted: $deletedBefore))->handle(app(Settings::class), app(EventPruner::class));
+    app()->call([new PruneEvents(deleted: $deletedBefore), 'handle']);
 
     Queue::assertNotPushed(PruneEvents::class);
     Queue::assertPushed(OptimizeEventsTable::class, $rebuilt ? 1 : 0);
@@ -96,7 +95,7 @@ test('the background job deletes nothing while retention is off', function () {
     Queue::fake();
     Event::factory()->create(['received_at' => now()->subDays(400)]);
 
-    (new PruneEvents)->handle(app(Settings::class), app(EventPruner::class));
+    app()->call([new PruneEvents, 'handle']);
 
     Queue::assertNothingPushed();
     expect(Event::query()->count())->toBe(1);

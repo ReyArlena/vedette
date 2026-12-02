@@ -83,7 +83,7 @@ class Settings extends Page
             ->statePath('data')
             ->components([
                 Section::make('Storage')
-                    ->description('What the database is using now. Sizes are the database\'s own estimates and can lag behind; the figures refresh every minute.')
+                    ->description('What the database is using now. Sizes are the database\'s own estimates and can lag behind. Reload the page to see the effect of a clean up.')
                     ->schema([
                         View::make('filament.settings.storage')
                             ->viewData(fn (): array => ['bars' => $this->storageBars()]),

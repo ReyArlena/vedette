@@ -298,6 +298,17 @@ test('shortening the retention period deletes the older events in the background
     'unchanged' => [30, 30, false],
 ]);
 
+test('the storage figures are read fresh, so a clean up shows at once', function () {
+    $issue = Issue::factory()->create();
+    Event::factory()->for($issue)->count(3)->create();
+
+    expect(app(StorageStats::class)->summary()['events_with_details'])->toBe(3);
+
+    Event::query()->limit(2)->update(['payload' => null]);
+
+    expect(app(StorageStats::class)->summary())->toMatchArray(['events' => 3, 'events_with_details' => 1]);
+});
+
 test('the retention period cannot be negative', function () {
     Livewire::test(SettingsPage::class)
         ->fillForm(['retention_days' => -1])

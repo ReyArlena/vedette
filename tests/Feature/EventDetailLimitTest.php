@@ -102,7 +102,7 @@ test('a job that runs out of time queues the rest of the work', function () {
     $issues->each(fn (Issue $issue) => Event::factory()->for($issue)->count(2)->create());
     app(Settings::class)->setMany(['retention.event_details_per_issue' => 1]);
 
-    (new TrimEventDetails(seconds: 0))->handle(app(EventDetailLimiter::class));
+    app()->call([new TrimEventDetails(seconds: 0), 'handle']);
 
     Queue::assertPushed(TrimEventDetails::class, fn (TrimEventDetails $job): bool => $job->afterIssueId === $issues[0]->id && $job->emptied === 1);
     Queue::assertNotPushed(OptimizeEventsTable::class);
@@ -116,7 +116,7 @@ test('the events table is rebuilt once the last job is done, but only when event
     Event::factory()->for($issue)->count(1 + $eventsOverTheLimit)->create();
     app(Settings::class)->setMany(['retention.event_details_per_issue' => 1]);
 
-    (new TrimEventDetails(emptied: $emptiedBefore))->handle(app(EventDetailLimiter::class));
+    app()->call([new TrimEventDetails(emptied: $emptiedBefore), 'handle']);
 
     Queue::assertNotPushed(TrimEventDetails::class);
     Queue::assertPushed(OptimizeEventsTable::class, $rebuilt ? 1 : 0);
