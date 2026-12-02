@@ -8,8 +8,9 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 
 /**
- * Rebuilds the events table once TrimEventDetails has emptied events, so
- * the space they used goes back to the disk instead of only being reused.
+ * Rebuilds the events table once TrimEventDetails has emptied events or
+ * PruneEvents has deleted them, so the space they used goes back to the
+ * disk instead of only being reused.
  *
  * A rebuild can outlast the queue's retry_after, at which point the queue
  * hands the job out a second time. That second attempt finds the rebuild

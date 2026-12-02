@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Event retention can be set on the Settings page.
+- Event retention can be set on the Settings page. Shortening it deletes the older events in the background straight away, then rebuilds the events table on MariaDB and MySQL to hand the disk space back.
 - Storage section on the Settings page: split bars showing how the database divides between events, issues and everything else, and how many stored events still have their stack trace.
 - Settings page: retain stack traces, requests and breadcrumbs for only the most recent events of each issue (`VEDETTE_EVENT_DETAILS_PER_ISSUE`, off by default). Older events stay in every count and chart, and lowering the number clears stored events in the background, then rebuilds the events table on MariaDB and MySQL to hand the disk space back. The API marks them with `details_stored: false`.
 - Projects can list the domains they run on, on the project form and in the API.

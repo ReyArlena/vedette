@@ -2,9 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Event;
-use App\Models\Issue;
 use App\Support\EventDetailLimiter;
+use App\Support\EventPruner;
 use App\Support\Settings;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -14,7 +13,7 @@ use Illuminate\Console\Command;
 #[Description('Delete events past the retention window and issues left without events, and empty the details of events past the per issue limit')]
 class PruneEventsCommand extends Command
 {
-    public function handle(Settings $settings, EventDetailLimiter $details): int
+    public function handle(Settings $settings, EventDetailLimiter $details, EventPruner $pruner): int
     {
         $chunk = max(1, (int) $this->option('chunk'));
         $days = $this->option('days') === null ? $settings->retentionDays() : (int) $this->option('days');
@@ -37,26 +36,7 @@ class PruneEventsCommand extends Command
             return self::SUCCESS;
         }
 
-        $cutoff = now()->subDays($days);
-
-        // Delete in bounded batches by id so no single query locks a large
-        // part of the events table.
-        $events = 0;
-
-        do {
-            $ids = Event::query()
-                ->where('received_at', '<', $cutoff)
-                ->orderBy('id')
-                ->limit($chunk)
-                ->pluck('id');
-
-            $events += $ids->isEmpty() ? 0 : Event::query()->whereKey($ids)->delete();
-        } while ($ids->count() === $chunk);
-
-        $issues = Issue::query()
-            ->where('last_seen', '<', $cutoff)
-            ->whereDoesntHave('events')
-            ->delete();
+        ['events' => $events, 'issues' => $issues] = $pruner->prune($days, chunk: $chunk);
 
         $this->components->info("Pruned {$events} event(s) and {$issues} issue(s) older than {$days} day(s).");
 

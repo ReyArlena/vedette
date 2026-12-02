@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Widgets\EventsChart;
+use App\Jobs\PruneEvents;
 use App\Jobs\TrimEventDetails;
 use App\Support\Settings as AppSettings;
 use App\Support\StorageStats;
@@ -162,7 +163,7 @@ class Settings extends Page
                     ->schema([
                         TextInput::make('retention_days')
                             ->label('Keep events for')
-                            ->helperText('Events older than this are deleted once a day, along with issues that have no events left. 0 keeps everything forever.')
+                            ->helperText('Events older than this are deleted once a day, along with issues that have no events left. 0 keeps everything forever. Shortening this deletes the older ones in the background straight away, then rebuilds the events table to hand the disk space back (MariaDB and MySQL), which can take a while on a large database.')
                             ->numeric()
                             ->integer()
                             ->minValue(0)
@@ -246,6 +247,7 @@ class Settings extends Page
     {
         $state = $this->form->getState();
         $detailsKeptBefore = $settings->eventDetailsPerIssue();
+        $retentionBefore = $settings->retentionDays();
 
         // Disabled fields are left out of the state; keep their saved values.
         $settings->saveFormState([...$settings->formState(), ...$state]);
@@ -261,9 +263,24 @@ class Settings extends Page
             TrimEventDetails::dispatch();
         }
 
+        // The same goes for a shorter retention window.
+        $retention = $settings->retentionDays();
+        $retentionShortened = $retention > 0 && ($retentionBefore === 0 || $retention < $retentionBefore);
+
+        if ($retentionShortened) {
+            PruneEvents::dispatch();
+        }
+
+        $clearing = match (true) {
+            $limitLowered && $retentionShortened => 'Older events are being deleted and older stack traces cleared',
+            $retentionShortened => 'Older events are being deleted',
+            $limitLowered => 'Older stack traces are being cleared',
+            default => null,
+        };
+
         Notification::make()
             ->title('Settings saved')
-            ->body($limitLowered ? 'Older stack traces are being cleared in the background, then the disk space is handed back.' : null)
+            ->body($clearing === null ? null : "{$clearing} in the background, then the disk space is handed back.")
             ->success()
             ->send();
     }

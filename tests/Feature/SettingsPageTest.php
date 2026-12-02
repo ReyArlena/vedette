@@ -1,6 +1,7 @@
 <?php
 
 use App\Filament\Pages\Settings as SettingsPage;
+use App\Jobs\PruneEvents;
 use App\Jobs\TrimEventDetails;
 use App\Models\Event;
 use App\Models\Issue;
@@ -170,6 +171,25 @@ test('the settings page shows what the database is storing', function () {
         ->call('save')
         ->assertHasNoFormErrors();
 });
+
+test('shortening the retention period deletes the older events in the background', function (int $before, int $after, bool $queued) {
+    Queue::fake();
+    app(Settings::class)->setMany(['retention.days' => $before]);
+
+    Livewire::test(SettingsPage::class)
+        ->fillForm(['retention_days' => $after])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    Queue::assertPushed(PruneEvents::class, $queued ? 1 : 0);
+    Queue::assertNotPushed(TrimEventDetails::class);
+})->with([
+    'switched on' => [0, 30, true],
+    'shortened' => [90, 30, true],
+    'lengthened' => [30, 90, false],
+    'switched off' => [30, 0, false],
+    'unchanged' => [30, 30, false],
+]);
 
 test('the retention period cannot be negative', function () {
     Livewire::test(SettingsPage::class)
