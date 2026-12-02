@@ -12,12 +12,3 @@ services:
 workers:
   - horizon
   - schedule
-  - vite
-custom_workers:
-  vite:
-    label: Vite
-    command: bun run dev
-    restart: on-failure
-    host: true
-    per_worktree: true
-    replaces_build: true
