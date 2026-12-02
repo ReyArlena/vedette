@@ -4,10 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Jobs\TrimEventDetails;
 use App\Support\Settings as AppSettings;
+use App\Support\StorageStats;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -18,6 +20,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Number;
 use UnitEnum;
 
 /**
@@ -150,6 +153,24 @@ class Settings extends Page
                             ->suffix('most recent events per issue')
                             ->required(),
                     ]),
+                Section::make('Storage')
+                    ->description('What the database is using now. Sizes are the database\'s own estimates and can lag behind; the figures refresh every minute.')
+                    ->schema([
+                        Grid::make(4)->schema([
+                            TextEntry::make('storage_database')
+                                ->label('Database')
+                                ->state(fn (): string => static::fileSize(app(StorageStats::class)->summary()['database_bytes'])),
+                            TextEntry::make('storage_events_table')
+                                ->label('Events table')
+                                ->state(fn (): string => static::fileSize(app(StorageStats::class)->summary()['events_table_bytes'])),
+                            TextEntry::make('storage_events')
+                                ->label('Events stored')
+                                ->state(fn (): string => number_format(app(StorageStats::class)->summary()['events'])),
+                            TextEntry::make('storage_events_with_details')
+                                ->label('Events with stack trace')
+                                ->state(fn (): string => number_format(app(StorageStats::class)->summary()['events_with_details'])),
+                        ]),
+                    ]),
             ]);
     }
 
@@ -169,6 +190,11 @@ class Settings extends Page
                         ]),
                     ]),
             ]);
+    }
+
+    protected static function fileSize(?int $bytes): string
+    {
+        return $bytes === null ? 'Not available' : Number::fileSize($bytes, precision: 1);
     }
 
     public function save(AppSettings $settings): void

@@ -2,8 +2,11 @@
 
 use App\Filament\Pages\Settings as SettingsPage;
 use App\Jobs\TrimEventDetails;
+use App\Models\Event;
+use App\Models\Issue;
 use App\Models\User;
 use App\Support\Settings;
+use App\Support\StorageStats;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
@@ -154,6 +157,19 @@ test('lowering the number of events that keep their details clears the older one
     'switched off' => [100, 0, false],
     'unchanged' => [100, 100, false],
 ]);
+
+test('the settings page shows what the database is storing', function () {
+    $issue = Issue::factory()->create();
+    Event::factory()->for($issue)->count(2)->create();
+    Event::factory()->for($issue)->create(['payload' => null]);
+
+    expect(app(StorageStats::class)->summary())->toMatchArray(['events' => 3, 'events_with_details' => 2]);
+
+    Livewire::test(SettingsPage::class)
+        ->assertSeeInOrder(['Storage', 'Events table', 'Events stored', '3', 'Events with stack trace', '2'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+});
 
 test('the retention period cannot be negative', function () {
     Livewire::test(SettingsPage::class)
