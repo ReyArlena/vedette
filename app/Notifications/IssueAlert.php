@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Issue;
 use App\Models\User;
 use App\Support\EventPresenter;
+use App\Support\Settings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -31,13 +32,31 @@ class IssueAlert extends Notification implements ShouldQueue
     /**
      * @param  Event|null  $event  The event that triggered the alert; defaults to the issue's latest.
      * @param  string|null  $detail  Extra context shown under the title, e.g. "12 events in the last 10 minutes".
+     * @param  bool  $manual  Asked for by a person ("Email me"), so it goes out whatever the alert settings say.
      */
     public function __construct(
         public Issue $issue,
         public AlertReason $reason = AlertReason::NewIssue,
         public ?Event $event = null,
         public ?string $detail = null,
+        public bool $manual = false,
     ) {}
+
+    /**
+     * Checked when the email is about to go out, not when it was queued, so
+     * switching alerts off also stops the emails already waiting to be sent.
+     */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        if ($this->manual) {
+            return true;
+        }
+
+        $settings = app(Settings::class);
+
+        return $settings->alertsEnabled()
+            && ($this->reason !== AlertReason::Spike || $settings->spikeAlertsEnabled());
+    }
 
     /**
      * @return array<int, string>

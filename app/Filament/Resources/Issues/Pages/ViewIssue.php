@@ -157,7 +157,7 @@ class ViewIssue extends ViewRecord
                 ->color('gray')
                 ->tooltip('Send yourself the alert email for the event shown')
                 ->action(function (): void {
-                    Notification::sendNow(auth()->user(), new IssueAlert($this->record, AlertReason::NewIssue, $this->currentEvent));
+                    Notification::sendNow(auth()->user(), new IssueAlert($this->record, AlertReason::NewIssue, $this->currentEvent, manual: true));
 
                     FilamentNotification::make()
                         ->title('Alert email sent to '.auth()->user()->email)

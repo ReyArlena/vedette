@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AlertReason;
 use App\Jobs\CheckIssueSpike;
 use App\Jobs\ProcessEvent;
 use App\Jobs\ReportDroppedEvent;
@@ -8,7 +9,10 @@ use App\Models\Project;
 use App\Models\User;
 use App\Notifications\EventDroppedAlert;
 use App\Notifications\IssueAlert;
+use App\Support\Settings;
+use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -64,4 +68,34 @@ test('horizon runs a supervisor for the alerts queue', function () {
 
     expect($queues)->toContain(config('vedette.alerts.queue'))
         ->and(config('horizon.defaults.supervisor-1.queue'))->not->toContain(config('vedette.alerts.queue'));
+});
+
+test('switching alerts off also stops the emails already waiting in the queue', function (array $switchedOff, AlertReason $reason, bool $manual, bool $sent) {
+    Event::fake([NotificationSent::class]);
+    User::factory()->create()->notify(new IssueAlert(Issue::factory()->create(), $reason, manual: $manual));
+
+    app(Settings::class)->setMany($switchedOff);
+    $this->artisan('queue:work', ['connection' => 'database', '--queue' => 'alerts', '--once' => true]);
+
+    Event::assertDispatchedTimes(NotificationSent::class, $sent ? 1 : 0);
+    expect(DB::table('jobs')->count())->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
+})->with([
+    'alert emails off' => [['alerts.enabled' => false], AlertReason::NewIssue, false, false],
+    'alert emails off, spike email' => [['alerts.enabled' => false], AlertReason::Spike, false, false],
+    'spike alerts off, spike email' => [['alerts.spike.enabled' => false], AlertReason::Spike, false, false],
+    'spike alerts off, other email' => [['alerts.spike.enabled' => false], AlertReason::Regression, false, true],
+    'nothing off' => [[], AlertReason::Spike, false, true],
+    'alert emails off, asked for by hand' => [['alerts.enabled' => false], AlertReason::NewIssue, true, true],
+]);
+
+test('switching alerts off stops a waiting dropped event email', function () {
+    Event::fake([NotificationSent::class]);
+    User::factory()->create()->notify(new EventDroppedAlert(Project::factory()->create(), 2048, 1024));
+
+    app(Settings::class)->setMany(['alerts.enabled' => false]);
+    $this->artisan('queue:work', ['connection' => 'database', '--queue' => 'alerts', '--once' => true]);
+
+    Event::assertNotDispatched(NotificationSent::class);
+    expect(DB::table('jobs')->count())->toBe(0);
 });

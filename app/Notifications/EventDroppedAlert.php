@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Filament\Pages\Settings;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Project;
+use App\Support\Settings as AppSettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -32,6 +33,15 @@ class EventDroppedAlert extends Notification implements ShouldQueue
         public array $hints = [],
         public int $othersDropped = 0,
     ) {}
+
+    /**
+     * Checked when the email is about to go out, not when it was queued, so
+     * switching alerts off also stops the emails already waiting to be sent.
+     */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        return app(AppSettings::class)->alertsEnabled();
+    }
 
     /**
      * @return array<int, string>
