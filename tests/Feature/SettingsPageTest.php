@@ -5,6 +5,7 @@ use App\Jobs\PruneEvents;
 use App\Jobs\TrimEventDetails;
 use App\Models\Event;
 use App\Models\Issue;
+use App\Models\Setting;
 use App\Models\User;
 use App\Support\Settings;
 use App\Support\StorageStats;
@@ -61,6 +62,92 @@ test('turning alerts off keeps the other saved values', function () {
 
     expect(app(Settings::class)->alertsEnabled())->toBeFalse()
         ->and(app(Settings::class)->spikeThreshold())->toBe(25);
+});
+
+test('switching alert emails off greys out everything that depends on it, and says why', function () {
+    Livewire::test(SettingsPage::class)
+        ->assertFormFieldEnabled('reminder_hours')
+        ->assertFormFieldEnabled('spike_enabled')
+        ->assertFormFieldEnabled('spike_threshold')
+        ->assertDontSee('Alert emails are switched off, so no spike emails are sent either')
+        ->fillForm(['alerts_enabled' => false])
+        ->assertFormFieldDisabled('reminder_hours')
+        ->assertFormFieldDisabled('spike_enabled')
+        ->assertFormFieldDisabled('spike_threshold')
+        ->assertFormFieldDisabled('spike_window_minutes')
+        ->assertFormFieldDisabled('spike_mute_minutes')
+        ->assertFormFieldEnabled('retention_days')
+        ->assertSee('Alert emails are switched off, so no spike emails are sent either')
+        ->fillForm(['alerts_enabled' => true])
+        ->assertFormFieldEnabled('reminder_hours')
+        ->assertFormFieldEnabled('spike_enabled')
+        ->assertFormFieldEnabled('spike_threshold');
+});
+
+test('switching spike protection off greys out only its own fields', function () {
+    Livewire::test(SettingsPage::class)
+        ->fillForm(['spike_enabled' => false])
+        ->assertFormFieldDisabled('spike_threshold')
+        ->assertFormFieldDisabled('spike_window_minutes')
+        ->assertFormFieldDisabled('spike_mute_minutes')
+        ->assertFormFieldEnabled('spike_enabled')
+        ->assertFormFieldEnabled('reminder_hours');
+});
+
+test('a switched off section keeps its saved values, and its own switch, when saved', function (array $switches, bool $alerts, bool $spike) {
+    app(Settings::class)->setMany(['alerts.spike.threshold' => 25, 'alerts.spike.mute_minutes' => 90, 'alerts.reminder_hours' => 12]);
+
+    Livewire::test(SettingsPage::class)
+        ->fillForm($switches)
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $settings = app(Settings::class);
+
+    expect($settings->alertsEnabled())->toBe($alerts)
+        ->and($settings->spikeAlertsEnabled())->toBe($spike)
+        ->and($settings->spikeThreshold())->toBe(25)
+        ->and($settings->spikeMuteMinutes())->toBe(90)
+        ->and($settings->reminderHours())->toBe(12);
+})->with([
+    'alert emails off, spike left on' => [['alerts_enabled' => false], false, true],
+    'spike off' => [['spike_enabled' => false], true, false],
+    'spike off, then alert emails off' => [['spike_enabled' => false, 'alerts_enabled' => false], false, false],
+    'both back on' => [['alerts_enabled' => true, 'spike_enabled' => true], true, true],
+]);
+
+test('what a switched off section shows is what gets saved', function () {
+    Livewire::test(SettingsPage::class)
+        ->fillForm(['reminder_hours' => 48, 'spike_threshold' => 50, 'alerts_enabled' => false])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertSchemaStateSet(['reminder_hours' => 48, 'spike_threshold' => 50, 'alerts_enabled' => false]);
+
+    expect(app(Settings::class)->reminderHours())->toBe(48)
+        ->and(app(Settings::class)->spikeThreshold())->toBe(50)
+        ->and(app(Settings::class)->alertsEnabled())->toBeFalse();
+});
+
+test('a switched off section is still validated', function () {
+    Livewire::test(SettingsPage::class)
+        ->fillForm(['spike_threshold' => 1, 'alerts_enabled' => false])
+        ->call('save')
+        ->assertHasFormErrors(['spike_threshold']);
+
+    expect(app(Settings::class)->alertsEnabled())->toBeTrue();
+});
+
+test('a setting changed behind the cache is picked up within a minute', function () {
+    $settings = app(Settings::class);
+    $settings->setMany(['alerts.enabled' => true]);
+    expect($settings->alertsEnabled())->toBeTrue();
+
+    Setting::query()->where('key', 'alerts.enabled')->update(['value' => false]);
+    expect($settings->alertsEnabled())->toBeTrue();
+
+    $this->travel(61)->seconds();
+
+    expect($settings->alertsEnabled())->toBeFalse();
 });
 
 test('settings are validated', function () {

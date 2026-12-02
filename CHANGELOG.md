@@ -52,3 +52,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Switching alert emails or spike alerts off also stops the emails already waiting in the queue, not only new ones. Email me on an issue page still sends.
+- On the Settings page, a switched off section saves what it shows, including its own switch, and the spike section says when it is off because alert emails are off.
+- A setting changed while its old value was being cached is picked up within a minute instead of being ignored until the next save.

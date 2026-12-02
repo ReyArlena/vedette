@@ -9,12 +9,19 @@ use Illuminate\Support\Facades\Cache;
  * Application settings edited on the Settings page.
  *
  * Values live in the settings table and are cached as one array, so reading
- * them costs a single cache hit and no queries. Anything not saved yet falls
+ * them costs a single cache hit and, once a minute, one query. Anything not saved yet falls
  * back to config/vedette.php (and so to .env).
  */
 class Settings
 {
     protected const CACHE_KEY = 'vedette:settings';
+
+    /**
+     * Saving clears the cache, so this only matters if a reader caches the
+     * old values at the very moment of a save: it bounds how long a switch
+     * such as "send alert emails" could then be ignored.
+     */
+    protected const CACHE_SECONDS = 60;
 
     public function alertsEnabled(): bool
     {
@@ -162,8 +169,9 @@ class Settings
      */
     public function all(): array
     {
-        return Cache::rememberForever(
+        return Cache::remember(
             self::CACHE_KEY,
+            self::CACHE_SECONDS,
             fn (): array => Setting::query()->pluck('value', 'key')->all(),
         );
     }

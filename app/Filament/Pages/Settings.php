@@ -88,16 +88,20 @@ class Settings extends Page
                             ->maxValue(8760)
                             ->suffix('hours')
                             ->required()
-                            ->disabled(fn (Get $get): bool => ! $get('alerts_enabled')),
+                            ->disabled(fn (Get $get): bool => ! $get('alerts_enabled'))
+                            ->saved(),
                     ]),
                 Section::make('Spike protection')
-                    ->description('When one error in one project suddenly happens a lot, send a single "spiking" email and then pause that issue\'s spike emails. Other errors and other projects keep alerting as normal.')
+                    ->description(fn (Get $get): string => $get('alerts_enabled')
+                        ? 'When one error in one project suddenly happens a lot, send a single "spiking" email and then pause that issue\'s spike emails. Other errors and other projects keep alerting as normal.'
+                        : 'Alert emails are switched off, so no spike emails are sent either. Switch alert emails back on to use these settings.')
                     ->afterHeader([
                         Toggle::make('spike_enabled')
                             ->label('Send spike alerts')
                             ->hiddenLabel()
                             ->live()
-                            ->disabled(fn (Get $get): bool => ! $get('alerts_enabled')),
+                            ->disabled(fn (Get $get): bool => ! $get('alerts_enabled'))
+                            ->saved(),
                     ])
                     ->schema([
                         Grid::make(1)->schema([
@@ -127,7 +131,7 @@ class Settings extends Page
                                 ->maxValue(10080)
                                 ->suffix('minutes')
                                 ->required(),
-                        ])->disabled(fn (Get $get): bool => ! $get('alerts_enabled') || ! $get('spike_enabled')),
+                        ])->disabled(fn (Get $get): bool => ! $get('alerts_enabled') || ! $get('spike_enabled'))->saved(),
                     ]),
                 Section::make('Limits')
                     ->description('Caps on incoming traffic. 0 means no limit.')
@@ -249,7 +253,8 @@ class Settings extends Page
         $detailsKeptBefore = $settings->eventDetailsPerIssue();
         $retentionBefore = $settings->retentionDays();
 
-        // Disabled fields are left out of the state; keep their saved values.
+        // Greyed out fields are saved like any other, so what the page shows
+        // is what is stored. The merge only guards against a missing field.
         $settings->saveFormState([...$settings->formState(), ...$state]);
 
         $this->form->fill($settings->formState());
