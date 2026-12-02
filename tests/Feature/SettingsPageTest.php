@@ -71,6 +71,7 @@ test('switching alert emails off greys out everything that depends on it, and sa
         ->assertFormFieldEnabled('spike_threshold')
         ->assertDontSee('Alert emails are switched off, so no spike emails are sent either')
         ->fillForm(['alerts_enabled' => false])
+        ->assertSchemaStateSet(['spike_enabled' => false])
         ->assertFormFieldDisabled('reminder_hours')
         ->assertFormFieldDisabled('spike_enabled')
         ->assertFormFieldDisabled('spike_threshold')
@@ -79,10 +80,28 @@ test('switching alert emails off greys out everything that depends on it, and sa
         ->assertFormFieldEnabled('retention_days')
         ->assertSee('Alert emails are switched off, so no spike emails are sent either')
         ->fillForm(['alerts_enabled' => true])
+        ->assertSchemaStateSet(['spike_enabled' => true])
         ->assertFormFieldEnabled('reminder_hours')
         ->assertFormFieldEnabled('spike_enabled')
         ->assertFormFieldEnabled('spike_threshold');
 });
+
+test('the spike switch shows off while alert emails are off, and comes back as it was', function (bool $spikeWanted) {
+    app(Settings::class)->setMany(['alerts.enabled' => false, 'alerts.spike.enabled' => $spikeWanted]);
+
+    Livewire::test(SettingsPage::class)
+        ->assertSchemaStateSet(['alerts_enabled' => false, 'spike_enabled' => false])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertSchemaStateSet(['spike_enabled' => false])
+        ->fillForm(['alerts_enabled' => true])
+        ->assertSchemaStateSet(['spike_enabled' => $spikeWanted])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->alertsEnabled())->toBeTrue()
+        ->and(app(Settings::class)->spikeAlertsEnabled())->toBe($spikeWanted);
+})->with(['spike alerts wanted' => true, 'spike alerts not wanted' => false]);
 
 test('switching spike protection off greys out only its own fields', function () {
     Livewire::test(SettingsPage::class)
@@ -121,11 +140,12 @@ test('what a switched off section shows is what gets saved', function () {
         ->fillForm(['reminder_hours' => 48, 'spike_threshold' => 50, 'alerts_enabled' => false])
         ->call('save')
         ->assertHasNoFormErrors()
-        ->assertSchemaStateSet(['reminder_hours' => 48, 'spike_threshold' => 50, 'alerts_enabled' => false]);
+        ->assertSchemaStateSet(['reminder_hours' => 48, 'spike_threshold' => 50, 'alerts_enabled' => false, 'spike_enabled' => false]);
 
     expect(app(Settings::class)->reminderHours())->toBe(48)
         ->and(app(Settings::class)->spikeThreshold())->toBe(50)
-        ->and(app(Settings::class)->alertsEnabled())->toBeFalse();
+        ->and(app(Settings::class)->alertsEnabled())->toBeFalse()
+        ->and(app(Settings::class)->spikeAlertsEnabled())->toBeTrue();
 });
 
 test('a switched off section is still validated', function () {

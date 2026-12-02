@@ -19,6 +19,7 @@ use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
@@ -54,9 +55,26 @@ class Settings extends Page
      */
     public ?array $data = [];
 
+    /**
+     * Whether spike alerts are wanted once alert emails are on. While alert
+     * emails are off the spike switch shows off, as nothing is sent, and
+     * this keeps the choice so it comes back unchanged.
+     */
+    public bool $spikeAlertsWanted = true;
+
     public function mount(AppSettings $settings): void
     {
-        $this->form->fill($settings->formState());
+        $this->fillFromSettings($settings);
+    }
+
+    protected function fillFromSettings(AppSettings $settings): void
+    {
+        $state = $settings->formState();
+
+        $this->spikeAlertsWanted = $state['spike_enabled'];
+        $state['spike_enabled'] = $state['alerts_enabled'] && $state['spike_enabled'];
+
+        $this->form->fill($state);
     }
 
     public function form(Schema $schema): Schema
@@ -76,7 +94,14 @@ class Settings extends Page
                         Toggle::make('alerts_enabled')
                             ->label('Send alert emails')
                             ->hiddenLabel()
-                            ->live(),
+                            ->live()
+                            ->afterStateUpdated(function (bool $state, Get $get, Set $set): void {
+                                if (! $state) {
+                                    $this->spikeAlertsWanted = (bool) $get('spike_enabled');
+                                }
+
+                                $set('spike_enabled', $state && $this->spikeAlertsWanted);
+                            }),
                     ])
                     ->schema([
                         TextInput::make('reminder_hours')
@@ -255,9 +280,17 @@ class Settings extends Page
 
         // Greyed out fields are saved like any other, so what the page shows
         // is what is stored. The merge only guards against a missing field.
-        $settings->saveFormState([...$settings->formState(), ...$state]);
+        $state = [...$settings->formState(), ...$state];
 
-        $this->form->fill($settings->formState());
+        // The one exception: with alert emails off the spike switch only
+        // shows off, and the choice it had is what is stored.
+        if (! $state['alerts_enabled']) {
+            $state['spike_enabled'] = $this->spikeAlertsWanted;
+        }
+
+        $settings->saveFormState($state);
+
+        $this->fillFromSettings($settings);
 
         // A lower limit applies to the events already stored, not only to
         // new ones, so the space is freed in the background straight away.
