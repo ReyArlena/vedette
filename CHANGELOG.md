@@ -56,3 +56,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A setting changed while its old value was being cached is picked up within a minute instead of being ignored until the next save.
 - The issues list no longer remembers its filters between visits: its plain address always shows the unresolved issues of every project, and a link to a deleted project's issues shows every project instead of a bare id in the project dropdown.
 - The project dropdown on the issues list shows every project, not only the first 50.
+- The project dropdown on the issues list is wide enough for long project names.

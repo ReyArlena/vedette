@@ -5,7 +5,7 @@
 @endphp
 
 <div class="fi-ta-toolbar-filters">
-    <div @class(['w-56 *:w-full', 'fi-ta-toolbar-filter-active fi-color-primary' => filled($this->tableFilters['project_id']['value'] ?? null)])>
+    <div @class(['w-88 *:w-full', 'fi-ta-toolbar-filter-active fi-color-primary' => filled($this->tableFilters['project_id']['value'] ?? null)])>
         {{ $this->projectSwitcher }}
     </div>
 
