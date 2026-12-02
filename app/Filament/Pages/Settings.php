@@ -19,6 +19,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Number;
 use UnitEnum;
@@ -33,6 +34,12 @@ class Settings extends Page
     protected static string|UnitEnum|null $navigationGroup = 'Platform';
 
     protected static ?int $navigationSort = 5;
+
+    /**
+     * A form reads better in a column than stretched across the window,
+     * which the rest of the panel uses in full.
+     */
+    protected Width|string|null $maxContentWidth = Width::ThreeExtraLarge;
 
     /**
      * @var array<string, mixed>|null
@@ -52,7 +59,7 @@ class Settings extends Page
                 Section::make('Storage')
                     ->description('What the database is using now. Sizes are the database\'s own estimates and can lag behind; the figures refresh every minute.')
                     ->schema([
-                        Grid::make(4)->schema([
+                        Grid::make(['default' => 2, 'md' => 4])->schema([
                             TextEntry::make('storage_database')
                                 ->label('Database')
                                 ->state(fn (): string => static::fileSize(app(StorageStats::class)->summary()['database_bytes'])),
@@ -91,7 +98,7 @@ class Settings extends Page
                             ->label('Send spike alerts')
                             ->live()
                             ->disabled(fn (Get $get): bool => ! $get('alerts_enabled')),
-                        Grid::make(3)->schema([
+                        Grid::make(1)->schema([
                             TextInput::make('spike_threshold')
                                 ->label('Events')
                                 ->helperText('This many events of the same issue...')

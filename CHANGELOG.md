@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Settings page is a narrower column, with the spike protection fields one per line.
 - The button that takes an ignored issue back to unresolved says Stop ignoring instead of Mark unresolved.
 - Event payloads are stored compressed, at roughly a ninth of the size. The migration compresses existing events; on MariaDB or MySQL run `OPTIMIZE TABLE events` afterwards to hand the freed space back.
 - Alert emails and the jobs behind them run on their own `alerts` queue (`VEDETTE_ALERTS_QUEUE`), worked by a second Horizon supervisor, so they no longer wait behind a backlog of events. Restart Horizon after updating. A plain queue worker needs `--queue=alerts,default`.
