@@ -49,6 +49,24 @@ class Settings extends Page
         return $schema
             ->statePath('data')
             ->components([
+                Section::make('Storage')
+                    ->description('What the database is using now. Sizes are the database\'s own estimates and can lag behind; the figures refresh every minute.')
+                    ->schema([
+                        Grid::make(4)->schema([
+                            TextEntry::make('storage_database')
+                                ->label('Database')
+                                ->state(fn (): string => static::fileSize(app(StorageStats::class)->summary()['database_bytes'])),
+                            TextEntry::make('storage_events_table')
+                                ->label('Events table')
+                                ->state(fn (): string => static::fileSize(app(StorageStats::class)->summary()['events_table_bytes'])),
+                            TextEntry::make('storage_events')
+                                ->label('Events stored')
+                                ->state(fn (): string => number_format(app(StorageStats::class)->summary()['events'])),
+                            TextEntry::make('storage_events_with_details')
+                                ->label('Events with stack trace')
+                                ->state(fn (): string => number_format(app(StorageStats::class)->summary()['events_with_details'])),
+                        ]),
+                    ]),
                 Section::make('Alert emails')
                     ->description('Users with email alerts switched on are emailed once when an issue is new, and every time a resolved issue comes back.')
                     ->schema([
@@ -152,24 +170,6 @@ class Settings extends Page
                             ->maxValue(1000000)
                             ->suffix('most recent events per issue')
                             ->required(),
-                    ]),
-                Section::make('Storage')
-                    ->description('What the database is using now. Sizes are the database\'s own estimates and can lag behind; the figures refresh every minute.')
-                    ->schema([
-                        Grid::make(4)->schema([
-                            TextEntry::make('storage_database')
-                                ->label('Database')
-                                ->state(fn (): string => static::fileSize(app(StorageStats::class)->summary()['database_bytes'])),
-                            TextEntry::make('storage_events_table')
-                                ->label('Events table')
-                                ->state(fn (): string => static::fileSize(app(StorageStats::class)->summary()['events_table_bytes'])),
-                            TextEntry::make('storage_events')
-                                ->label('Events stored')
-                                ->state(fn (): string => number_format(app(StorageStats::class)->summary()['events'])),
-                            TextEntry::make('storage_events_with_details')
-                                ->label('Events with stack trace')
-                                ->state(fn (): string => number_format(app(StorageStats::class)->summary()['events_with_details'])),
-                        ]),
                     ]),
             ]);
     }
