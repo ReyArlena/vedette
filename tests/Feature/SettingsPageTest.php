@@ -166,7 +166,7 @@ test('the settings page shows what the database is storing', function () {
     expect(app(StorageStats::class)->summary())->toMatchArray(['events' => 3, 'events_with_details' => 2]);
 
     Livewire::test(SettingsPage::class)
-        ->assertSeeInOrder(['Storage', 'Events table', 'Events stored', '3', 'Events with stack trace', '2'])
+        ->assertSeeInOrder(['Storage', 'Database', 'Events', '3 stored', 'With stack trace', '2', '(67%)', 'Stack trace cleared', '1', '(33%)'])
         ->call('save')
         ->assertHasNoFormErrors();
 });

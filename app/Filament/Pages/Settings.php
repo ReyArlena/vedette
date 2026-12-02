@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\EventsChart;
 use App\Jobs\TrimEventDetails;
 use App\Support\Settings as AppSettings;
 use App\Support\StorageStats;
@@ -9,7 +10,6 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -18,6 +18,7 @@ use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
@@ -34,6 +35,12 @@ class Settings extends Page
     protected static string|UnitEnum|null $navigationGroup = 'Platform';
 
     protected static ?int $navigationSort = 5;
+
+    /**
+     * Storage bar colour for whatever is left over: Catppuccin Mocha
+     * surface 1, so it sits back against the dark panel.
+     */
+    protected const STORAGE_REMAINDER_COLOR = '#45475a';
 
     /**
      * A form reads better in a column than stretched across the window,
@@ -59,20 +66,8 @@ class Settings extends Page
                 Section::make('Storage')
                     ->description('What the database is using now. Sizes are the database\'s own estimates and can lag behind; the figures refresh every minute.')
                     ->schema([
-                        Grid::make(['default' => 2, 'md' => 4])->schema([
-                            TextEntry::make('storage_database')
-                                ->label('Database')
-                                ->state(fn (): string => static::fileSize(app(StorageStats::class)->summary()['database_bytes'])),
-                            TextEntry::make('storage_events_table')
-                                ->label('Events table')
-                                ->state(fn (): string => static::fileSize(app(StorageStats::class)->summary()['events_table_bytes'])),
-                            TextEntry::make('storage_events')
-                                ->label('Events stored')
-                                ->state(fn (): string => number_format(app(StorageStats::class)->summary()['events'])),
-                            TextEntry::make('storage_events_with_details')
-                                ->label('Events with stack trace')
-                                ->state(fn (): string => number_format(app(StorageStats::class)->summary()['events_with_details'])),
-                        ]),
+                        View::make('filament.settings.storage')
+                            ->viewData(fn (): array => ['bars' => $this->storageBars()]),
                     ]),
                 Section::make('Alert emails')
                     ->description('Users with email alerts switched on are emailed once when an issue is new, and every time a resolved issue comes back.')
@@ -199,9 +194,46 @@ class Settings extends Page
             ]);
     }
 
-    protected static function fileSize(?int $bytes): string
+    /**
+     * The Storage section's bars: how the database divides between tables,
+     * and how many events still have their stack trace.
+     *
+     * @return list<array{label: string, total: string|null, segments: list<array{label: string, value: string, amount: int, color: string}>}>
+     */
+    protected function storageBars(): array
     {
-        return $bytes === null ? 'Not available' : Number::fileSize($bytes, precision: 1);
+        $stats = app(StorageStats::class)->summary();
+        $database = $stats['database_bytes'];
+        $eventsTable = $stats['events_table_bytes'] ?? 0;
+        $issuesTable = $stats['issues_table_bytes'] ?? 0;
+        $cleared = $stats['events'] - $stats['events_with_details'];
+
+        $size = fn (string $label, int $bytes, string $color): array => [
+            'label' => $label, 'value' => Number::fileSize($bytes, precision: 1), 'amount' => $bytes, 'color' => $color,
+        ];
+        $count = fn (string $label, int $events, string $color): array => [
+            'label' => $label, 'value' => number_format($events), 'amount' => $events, 'color' => $color,
+        ];
+
+        return [
+            [
+                'label' => 'Database',
+                'total' => $database === null ? null : Number::fileSize($database, precision: 1),
+                'segments' => $database === null ? [] : [
+                    $size('Events', $eventsTable, EventsChart::PALETTE[0]),
+                    $size('Issues', $issuesTable, EventsChart::PALETTE[1]),
+                    $size('Everything else', max(0, $database - $eventsTable - $issuesTable), self::STORAGE_REMAINDER_COLOR),
+                ],
+            ],
+            [
+                'label' => 'Events',
+                'total' => number_format($stats['events']).' stored',
+                'segments' => [
+                    $count('With stack trace', $stats['events_with_details'], EventsChart::PALETTE[2]),
+                    $count('Stack trace cleared', $cleared, self::STORAGE_REMAINDER_COLOR),
+                ],
+            ],
+        ];
     }
 
     public function save(AppSettings $settings): void
