@@ -71,10 +71,13 @@ class Settings extends Page
                     ]),
                 Section::make('Alert emails')
                     ->description('Users with email alerts switched on are emailed once when an issue is new, and every time a resolved issue comes back.')
-                    ->schema([
+                    ->afterHeader([
                         Toggle::make('alerts_enabled')
                             ->label('Send alert emails')
+                            ->hiddenLabel()
                             ->live(),
+                    ])
+                    ->schema([
                         TextInput::make('reminder_hours')
                             ->label('Remind about unresolved issues after')
                             ->helperText('If an unresolved issue is still happening this long after its last email, one "still occurring" email is sent the next time it happens. Ignored issues never remind. 0 switches reminders off.')
@@ -88,11 +91,14 @@ class Settings extends Page
                     ]),
                 Section::make('Spike protection')
                     ->description('When one error in one project suddenly happens a lot, send a single "spiking" email and then pause that issue\'s spike emails. Other errors and other projects keep alerting as normal.')
-                    ->schema([
+                    ->afterHeader([
                         Toggle::make('spike_enabled')
                             ->label('Send spike alerts')
+                            ->hiddenLabel()
                             ->live()
                             ->disabled(fn (Get $get): bool => ! $get('alerts_enabled')),
+                    ])
+                    ->schema([
                         Grid::make(1)->schema([
                             TextInput::make('spike_threshold')
                                 ->label('Events')

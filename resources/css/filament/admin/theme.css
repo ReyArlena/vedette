@@ -159,3 +159,18 @@
         overflow-wrap: anywhere;
     }
 }
+
+/* A section switched on and off from its header: the toggle stays at the
+   end of the heading's line. Filament lets header content wrap, which drops
+   it under a long description. */
+.fi-section-header-content:has(> .fi-section-header-after-ctn .fi-toggle) {
+    @apply flex-nowrap;
+
+    & > .fi-section-header-text-ctn {
+        @apply w-auto min-w-0 flex-1;
+    }
+
+    & > .fi-section-header-after-ctn {
+        @apply self-start;
+    }
+}
