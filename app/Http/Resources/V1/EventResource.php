@@ -12,7 +12,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * with source context, request, breadcrumbs, tags and contexts.
  *
  * Query options on detail: frames=all includes vendor frames (default is
- * app frames only), raw=1 adds the untouched SDK payload.
+ * app frames only), raw=1 adds the untouched SDK payload. details_stored is
+ * false for an event past the per issue limit, whose detail fields are empty.
  *
  * @mixin Event
  */
@@ -46,6 +47,7 @@ class EventResource extends JsonResource
         $allFrames = $request->query('frames') === 'all';
 
         return $summary + [
+            'details_stored' => $presenter->hasDetails(),
             'message' => $presenter->message(),
             'transaction' => $presenter->transaction(),
             'request' => $presenter->request(),

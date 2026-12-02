@@ -128,7 +128,7 @@ class Settings extends Page
                             ->required(),
                     ]),
                 Section::make('Data retention')
-                    ->description('How long events are stored before they are deleted.')
+                    ->description('How long events are stored, and how much of each is kept.')
                     ->schema([
                         TextInput::make('retention_days')
                             ->label('Keep events for')
@@ -138,6 +138,15 @@ class Settings extends Page
                             ->minValue(0)
                             ->maxValue(3650)
                             ->suffix('days')
+                            ->required(),
+                        TextInput::make('event_details_per_issue')
+                            ->label('Retain stack traces for')
+                            ->helperText('Older events of the issue lose their stack trace, request and breadcrumbs, which is nearly all of the space an event uses, but stay in every count and chart. 0 retains them for every event. Lowering this takes effect as new events arrive and at the daily clean up.')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(1000000)
+                            ->suffix('most recent events per issue')
                             ->required(),
                     ]),
             ]);

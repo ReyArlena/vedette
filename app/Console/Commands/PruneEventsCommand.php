@@ -4,35 +4,37 @@ namespace App\Console\Commands;
 
 use App\Models\Event;
 use App\Models\Issue;
+use App\Support\EventDetailLimiter;
 use App\Support\Settings;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('vedette:prune {--days= : Keep this many days of events (defaults to the Settings page value)} {--chunk=5000 : Rows deleted per query}')]
-#[Description('Delete events past the retention window and issues left without events')]
+#[Description('Delete events past the retention window and issues left without events, and empty the details of events past the per issue limit')]
 class PruneEventsCommand extends Command
 {
-    public function handle(Settings $settings): int
+    public function handle(Settings $settings, EventDetailLimiter $details): int
     {
         $chunk = max(1, (int) $this->option('chunk'));
+        $days = $this->option('days') === null ? $settings->retentionDays() : (int) $this->option('days');
 
-        if ($this->option('days') === null) {
-            $days = $settings->retentionDays();
+        if ($this->option('days') !== null && $days < 1) {
+            $this->components->error('Retention must be at least one day.');
 
-            if ($days === 0) {
-                $this->components->info('Retention is off, events are kept forever. Nothing pruned.');
+            return self::FAILURE;
+        }
 
-                return self::SUCCESS;
-            }
-        } else {
-            $days = (int) $this->option('days');
+        if (($keep = $settings->eventDetailsPerIssue()) > 0) {
+            $emptied = $details->trimAll($chunk);
 
-            if ($days < 1) {
-                $this->components->error('Retention must be at least one day.');
+            $this->components->info("Emptied the details of {$emptied} event(s) past the latest {$keep} of their issue.");
+        }
 
-                return self::FAILURE;
-            }
+        if ($days === 0) {
+            $this->components->info('Retention is off, events are kept forever. Nothing pruned.');
+
+            return self::SUCCESS;
         }
 
         $cutoff = now()->subDays($days);

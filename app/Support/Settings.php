@@ -90,9 +90,18 @@ class Settings
     }
 
     /**
+     * How many of an issue's latest events keep their details; 0 means
+     * every event does.
+     */
+    public function eventDetailsPerIssue(): int
+    {
+        return max(0, (int) $this->get('retention.event_details_per_issue', config('vedette.event_details_per_issue')));
+    }
+
+    /**
      * Current values for the Settings page form.
      *
-     * @return array{alerts_enabled: bool, reminder_hours: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int, retention_days: int}
+     * @return array{alerts_enabled: bool, reminder_hours: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int, retention_days: int, event_details_per_issue: int}
      */
     public function formState(): array
     {
@@ -107,11 +116,12 @@ class Settings
             'ingest_max_event_kb' => intdiv($this->ingestMaxEventBytes(), 1024),
             'api_rate_limit_per_minute' => $this->apiRateLimitPerMinute(),
             'retention_days' => $this->retentionDays(),
+            'event_details_per_issue' => $this->eventDetailsPerIssue(),
         ];
     }
 
     /**
-     * @param  array{alerts_enabled: bool, reminder_hours: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int, retention_days: int}  $state
+     * @param  array{alerts_enabled: bool, reminder_hours: int, spike_enabled: bool, spike_threshold: int, spike_window_minutes: int, spike_mute_minutes: int, ingest_rate_limit_per_minute: int, ingest_max_event_kb: int, api_rate_limit_per_minute: int, retention_days: int, event_details_per_issue: int}  $state
      */
     public function saveFormState(array $state): void
     {
@@ -126,6 +136,7 @@ class Settings
             'ingest.max_event_kb' => (int) $state['ingest_max_event_kb'],
             'api.rate_limit_per_minute' => (int) $state['api_rate_limit_per_minute'],
             'retention.days' => (int) $state['retention_days'],
+            'retention.event_details_per_issue' => (int) $state['event_details_per_issue'],
         ]);
     }
 

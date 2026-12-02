@@ -45,7 +45,7 @@ Projects are identified by their id or DSN (or just the DSN's public key).
 | `GET /api/v1/issues?project={id, key or DSN}` | The same, across all projects when `project` is left out |
 | `GET /api/v1/issues/{id}` | An issue with its latest event: exceptions, app frames with source lines, request, breadcrumbs, tags and contexts |
 | `GET /api/v1/issues/{id}/events` | Its events, newest first |
-| `GET /api/v1/events/{id}?frames=all&raw=1` | One event. `frames=all` includes vendor frames, `raw=1` adds the payload as sent by the SDK |
+| `GET /api/v1/events/{id}?frames=all&raw=1` | One event. `frames=all` includes vendor frames, `raw=1` adds the payload as sent by the SDK. `details_stored` is false once an event is past the per issue limit on the Settings page |
 | `PATCH /api/v1/issues/{id}` | `{"status": "resolved"}`, `"ignored"` or `"unresolved"` |
 
 Lists are paginated (`per_page` up to 100). Every issue and project includes a link to its page in the panel. The API is not rate limited unless a limit is set on the Settings page.

@@ -79,7 +79,10 @@ class ViewIssue extends ViewRecord
      * Ids of the newest, newer, older and oldest events around the current
      * one, using the (issue_id, received_at) index. Only ids are loaded.
      *
-     * @return array{newest: int|null, newer: int|null, older: int|null, oldest: int|null, position: int, total: int}
+     * Stepping back stops at the oldest event that still has its details,
+     * see EventDetailLimiter.
+     *
+     * @return array{newest: int|null, newer: int|null, older: int|null, oldest: int|null, position: int, total: int, kept: int}
      */
     #[Computed]
     public function eventNavigation(): array
@@ -89,13 +92,21 @@ class ViewIssue extends ViewRecord
         // times_seen is the lifetime count and costs nothing to read. Once an
         // issue is old enough to have had events pruned, count what is stored
         // so "Event 3 of 12" matches the events that can be opened.
-        $retentionDays = app(Settings::class)->retentionDays();
+        $settings = app(Settings::class);
+        $retentionDays = $settings->retentionDays();
+        $kept = $settings->eventDetailsPerIssue();
         $mayBePruned = $retentionDays > 0 && $this->record->first_seen->lt(now()->subDays($retentionDays));
         $total = $mayBePruned ? $this->record->events()->count() : $this->record->times_seen;
 
         if ($current === null) {
-            return ['newest' => null, 'newer' => null, 'older' => null, 'oldest' => null, 'position' => 0, 'total' => 0];
+            return ['newest' => null, 'newer' => null, 'older' => null, 'oldest' => null, 'position' => 0, 'total' => 0, 'kept' => $kept];
         }
+
+        // The oldest event inside the limit, found by reading that many
+        // index entries; null while every event keeps its details.
+        $floor = $kept > 0
+            ? $this->record->events()->latest('received_at')->latest('id')->skip($kept - 1)->first(['id', 'received_at'])
+            : null;
 
         $newer = fn () => $this->record->events()
             ->where(fn ($query) => $query
@@ -105,7 +116,10 @@ class ViewIssue extends ViewRecord
         $older = fn () => $this->record->events()
             ->where(fn ($query) => $query
                 ->where('received_at', '<', $current->received_at)
-                ->orWhere(fn ($query) => $query->where('received_at', $current->received_at)->where('id', '<', $current->id)));
+                ->orWhere(fn ($query) => $query->where('received_at', $current->received_at)->where('id', '<', $current->id)))
+            ->when($floor, fn ($query) => $query->where(fn ($query) => $query
+                ->where('received_at', '>', $floor->received_at)
+                ->orWhere(fn ($query) => $query->where('received_at', $floor->received_at)->where('id', '>=', $floor->id))));
 
         $newerCount = $newer()->count();
 
@@ -113,9 +127,10 @@ class ViewIssue extends ViewRecord
             'newest' => $newerCount > 0 ? $this->record->events()->latest('received_at')->latest('id')->value('id') : null,
             'newer' => $newer()->oldest('received_at')->oldest('id')->value('id'),
             'older' => $older()->latest('received_at')->latest('id')->value('id'),
-            'oldest' => $this->record->events()->oldest('received_at')->oldest('id')->value('id'),
+            'oldest' => $floor?->id ?? $this->record->events()->oldest('received_at')->oldest('id')->value('id'),
             'position' => $newerCount + 1,
             'total' => max($total, $newerCount + 1),
+            'kept' => $kept,
         ];
     }
 

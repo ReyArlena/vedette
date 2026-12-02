@@ -78,6 +78,12 @@ return [
 
     'retention_days' => (int) env('VEDETTE_RETENTION_DAYS', 0),
 
+    // Default for the Settings page. Only this many of an issue's latest
+    // events keep their details (stack trace, request, breadcrumbs). Older
+    // ones stay counted, with their time, level, environment and release.
+    // 0 keeps the details of every event.
+    'event_details_per_issue' => (int) env('VEDETTE_EVENT_DETAILS_PER_ISSUE', 0),
+
     /*
     |--------------------------------------------------------------------------
     | Magic links

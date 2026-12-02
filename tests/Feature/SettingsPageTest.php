@@ -125,6 +125,16 @@ test('the retention period can be set and defaults to keeping events forever', f
     expect(app(Settings::class)->retentionDays())->toBe(90);
 });
 
+test('the number of events per issue that keep their details can be set and defaults to all of them', function () {
+    Livewire::test(SettingsPage::class)
+        ->assertSchemaStateSet(['event_details_per_issue' => 0])
+        ->fillForm(['event_details_per_issue' => 100])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(app(Settings::class)->eventDetailsPerIssue())->toBe(100);
+});
+
 test('the retention period cannot be negative', function () {
     Livewire::test(SettingsPage::class)
         ->fillForm(['retention_days' => -1])

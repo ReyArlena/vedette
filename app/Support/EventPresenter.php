@@ -16,7 +16,7 @@ class EventPresenter
 
     public function __construct(public Event $event)
     {
-        $this->summary = new EventSummary($event->payload);
+        $this->summary = new EventSummary($event->payload ?? []);
     }
 
     /**
@@ -209,7 +209,16 @@ class EventPresenter
 
     public function rawJson(): string
     {
-        return json_encode($this->event->payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '{}';
+        return json_encode($this->event->payload ?? (object) [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '{}';
+    }
+
+    /**
+     * False once the event is past the per issue limit and only its summary
+     * (time, level, environment, release) is left.
+     */
+    public function hasDetails(): bool
+    {
+        return $this->event->hasDetails();
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Enums\IssueStatus;
 use App\Models\Event;
 use App\Models\Issue;
 use App\Models\Project;
+use App\Support\EventDetailLimiter;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,10 @@ use Illuminate\Support\Facades\DB;
  */
 class EventIngestor
 {
-    public function __construct(protected Fingerprinter $fingerprinter) {}
+    public function __construct(
+        protected Fingerprinter $fingerprinter,
+        protected EventDetailLimiter $details,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $payload
@@ -105,6 +109,8 @@ class EventIngestor
                 'received_at' => $receivedAt,
                 'payload' => $payload,
             ]);
+
+            $this->details->afterIngest($issue);
 
             return new IngestResult($issue, $event, $isNew, $regressed);
         }, attempts: 5);

@@ -17,6 +17,9 @@
                     <span class="font-semibold text-gray-950 dark:text-white">
                         Event {{ number_format($nav['position']) }} of {{ number_format($nav['total']) }}
                     </span>
+                    @if ($nav['kept'] > 0 && $nav['total'] > $nav['kept'])
+                        <span class="text-xs text-gray-500 dark:text-gray-400">stack traces retained for the {{ number_format($nav['kept']) }} most recent</span>
+                    @endif
                     <span
                         class="cursor-pointer font-mono text-xs text-gray-500 hover:text-primary-600 dark:text-gray-400"
                         title="Copy event id"
@@ -103,6 +106,13 @@
             wire:loading.class="opacity-50"
             wire:target="showEvent"
         >
+            @if (! $presenter->hasDetails())
+                <x-filament::section>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                        The stack trace of this event is no longer stored. Stack traces, requests and breadcrumbs are retained for the {{ number_format($nav['kept']) }} most recent events of an issue; this one is still counted.
+                    </p>
+                </x-filament::section>
+            @else
             @forelse ($presenter->exceptions() as $exceptionIndex => $exception)
                 @php
                     // Open the crash site: the first app frame, or the top frame when none are app code.
@@ -292,6 +302,7 @@
                     </template>
                 </x-filament::section>
             </div>
+            @endif
         </div>
     @endif
 </div>
