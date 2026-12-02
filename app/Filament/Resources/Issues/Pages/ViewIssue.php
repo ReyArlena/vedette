@@ -146,8 +146,8 @@ class ViewIssue extends ViewRecord
                 ->visible(fn (): bool => $this->record->status === IssueStatus::Unresolved)
                 ->action(fn () => $this->record->ignore()),
             Action::make('unresolve')
-                ->label('Mark unresolved')
-                ->icon(Heroicon::OutlinedArrowUturnLeft)
+                ->label(fn (): string => $this->record->status === IssueStatus::Ignored ? 'Stop ignoring' : 'Mark unresolved')
+                ->icon(fn (): Heroicon => $this->record->status === IssueStatus::Ignored ? Heroicon::OutlinedEye : Heroicon::OutlinedArrowUturnLeft)
                 ->color('gray')
                 ->visible(fn (): bool => $this->record->status !== IssueStatus::Unresolved)
                 ->action(fn () => $this->record->unresolve()),

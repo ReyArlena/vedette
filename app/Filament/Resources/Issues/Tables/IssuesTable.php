@@ -103,8 +103,8 @@ class IssuesTable
                         ->visible(fn (Issue $record): bool => $record->status === IssueStatus::Unresolved)
                         ->action(fn (Issue $record) => $record->ignore()),
                     Action::make('unresolve')
-                        ->label('Mark unresolved')
-                        ->icon(Heroicon::OutlinedArrowUturnLeft)
+                        ->label(fn (?Issue $record): string => $record?->status === IssueStatus::Ignored ? 'Stop ignoring' : 'Mark unresolved')
+                        ->icon(fn (?Issue $record): Heroicon => $record?->status === IssueStatus::Ignored ? Heroicon::OutlinedEye : Heroicon::OutlinedArrowUturnLeft)
                         ->visible(fn (Issue $record): bool => $record->status !== IssueStatus::Unresolved)
                         ->action(fn (Issue $record) => $record->unresolve()),
                 ])

@@ -197,6 +197,24 @@ test('an issue can be resolved from its page', function () {
     expect($issue->fresh()->status)->toBe(IssueStatus::Resolved);
 });
 
+test('the button that reopens an issue is named after what it undoes', function (IssueStatus $status, string $label) {
+    $issue = Issue::factory()->create(['status' => $status]);
+    Event::factory()->for($issue)->create();
+
+    Livewire::test(ListIssues::class)
+        ->set('tableFilters.status.value', $status->value)
+        ->assertActionHasLabel(TestAction::make('unresolve')->table($issue), $label);
+
+    Livewire::test(ViewIssue::class, ['record' => $issue->getRouteKey()])
+        ->assertActionHasLabel('unresolve', $label)
+        ->callAction('unresolve');
+
+    expect($issue->fresh()->status)->toBe(IssueStatus::Unresolved);
+})->with([
+    'ignored' => [IssueStatus::Ignored, 'Stop ignoring'],
+    'resolved' => [IssueStatus::Resolved, 'Mark unresolved'],
+]);
+
 test('message events render their message', function () {
     $issue = Issue::factory()->create(['title' => 'Queue backlog']);
     Event::factory()->for($issue)->create(['payload' => ['message' => 'Queue backlog is growing']]);
