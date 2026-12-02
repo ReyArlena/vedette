@@ -5,7 +5,6 @@ namespace App\Support;
 use App\Models\Event;
 use App\Models\Issue;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Keeps the details (the payload) of only an issue's latest events.
@@ -45,38 +44,72 @@ class EventDetailLimiter
     }
 
     /**
-     * Bring every issue down to the limit, for the daily clean up. This is
-     * what applies a lowered limit to events that are already stored.
+     * Bring every issue down to the limit, for the daily clean up.
      *
      * @return int How many events lost their details.
      */
     public function trimAll(int $chunk = 5000): int
     {
+        return $this->trim(chunk: $chunk)['emptied'];
+    }
+
+    /**
+     * Bring issues down to the limit, in id order. This is what applies a
+     * lowered limit to events that are already stored. With $seconds it
+     * stops once that long has passed and says where to carry on.
+     *
+     * @param  int  $afterIssueId  Skip issues up to this id.
+     * @return array{emptied: int, resume_after: int|null} resume_after is null once every issue is done.
+     */
+    public function trim(int $afterIssueId = 0, ?int $seconds = null, int $chunk = 5000): array
+    {
         $keep = $this->settings->eventDetailsPerIssue();
+        $deadline = $seconds === null ? null : microtime(true) + $seconds;
         $emptied = 0;
 
         if ($keep === 0) {
-            return 0;
+            return ['emptied' => 0, 'resume_after' => null];
         }
 
-        Issue::query()->where('times_seen', '>', $keep)->select('id')->chunkById(500, function (Collection $issues) use ($keep, $chunk, &$emptied): void {
-            foreach ($issues as $issue) {
-                $emptied += $this->trimIssue($issue->id, $keep, $chunk);
-            }
-        });
+        do {
+            $issueIds = Issue::query()
+                ->where('id', '>', $afterIssueId)
+                ->where('times_seen', '>', $keep)
+                ->orderBy('id')
+                ->limit(500)
+                ->pluck('id');
 
-        return $emptied;
+            foreach ($issueIds as $issueId) {
+                $finished = $this->trimIssue($issueId, $keep, $chunk, $deadline, $emptied);
+
+                // An unfinished issue is picked up again; the events it has
+                // already emptied are skipped.
+                if (! $finished) {
+                    return ['emptied' => $emptied, 'resume_after' => $issueId - 1];
+                }
+
+                $afterIssueId = $issueId;
+
+                if ($deadline !== null && microtime(true) >= $deadline) {
+                    return ['emptied' => $emptied, 'resume_after' => $issueId];
+                }
+            }
+        } while ($issueIds->count() === 500);
+
+        return ['emptied' => $emptied, 'resume_after' => null];
     }
 
-    protected function trimIssue(int $issueId, int $keep, int $chunk): int
+    /**
+     * @return bool False when the deadline passed before the issue was done.
+     */
+    protected function trimIssue(int $issueId, int $keep, int $chunk, ?float $deadline, int &$emptied): bool
     {
         // The newest event that is past the limit; it and everything older
         // lose their details.
         $first = $this->newestFirst($issueId)->skip($keep)->first(['id', 'received_at']);
-        $emptied = 0;
 
         if ($first === null) {
-            return 0;
+            return true;
         }
 
         do {
@@ -91,9 +124,14 @@ class EventDetailLimiter
                 ->pluck('id');
 
             $emptied += $ids->isEmpty() ? 0 : Event::query()->whereKey($ids)->update(['payload' => null]);
-        } while ($ids->count() === $chunk);
+            $more = $ids->count() === $chunk;
 
-        return $emptied;
+            if ($more && $deadline !== null && microtime(true) >= $deadline) {
+                return false;
+            }
+        } while ($more);
+
+        return true;
     }
 
     /**

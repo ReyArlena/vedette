@@ -1,8 +1,10 @@
 <?php
 
 use App\Filament\Pages\Settings as SettingsPage;
+use App\Jobs\TrimEventDetails;
 use App\Models\User;
 use App\Support\Settings;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -134,6 +136,24 @@ test('the number of events per issue that keep their details can be set and defa
 
     expect(app(Settings::class)->eventDetailsPerIssue())->toBe(100);
 });
+
+test('lowering the number of events that keep their details clears the older ones in the background', function (int $before, int $after, bool $queued) {
+    Queue::fake();
+    app(Settings::class)->setMany(['retention.event_details_per_issue' => $before]);
+
+    Livewire::test(SettingsPage::class)
+        ->fillForm(['event_details_per_issue' => $after])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    Queue::assertPushed(TrimEventDetails::class, $queued ? 1 : 0);
+})->with([
+    'switched on' => [0, 100, true],
+    'lowered' => [100, 50, true],
+    'raised' => [50, 100, false],
+    'switched off' => [100, 0, false],
+    'unchanged' => [100, 100, false],
+]);
 
 test('the retention period cannot be negative', function () {
     Livewire::test(SettingsPage::class)

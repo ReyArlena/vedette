@@ -1,11 +1,14 @@
 <?php
 
 use App\Filament\Resources\Issues\Pages\ViewIssue;
+use App\Jobs\TrimEventDetails;
 use App\Models\Event;
 use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\EventDetailLimiter;
 use App\Support\Settings;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 
@@ -74,6 +77,35 @@ test('the daily clean up applies a lowered limit to events already stored', func
     expect(eventsWithDetails($issue))->toBe($events->slice(3)->pluck('id')->all())
         ->and(eventsWithDetails($smallIssue))->toHaveCount(1)
         ->and(Event::query()->count())->toBe(6);
+});
+
+test('the background job works through every issue, handing over when its time is up', function () {
+    $issues = Issue::factory()->count(3)->create(['times_seen' => 3]);
+    $issues->each(fn (Issue $issue) => collect(range(3, 1))->each(
+        fn (int $minutesAgo) => Event::factory()->for($issue)->create(['received_at' => now()->subMinutes($minutesAgo)]),
+    ));
+
+    app(Settings::class)->setMany(['retention.event_details_per_issue' => 1]);
+
+    // No time allowance, so each job does one step and queues the next.
+    TrimEventDetails::dispatch(seconds: 0);
+
+    $issues->each(fn (Issue $issue) => expect(eventsWithDetails($issue))->toBe([$issue->events()->latest('received_at')->value('id')]));
+
+    expect(Event::query()->count())->toBe(9);
+});
+
+test('a job that runs out of time queues the rest of the work', function () {
+    Queue::fake();
+    $issues = Issue::factory()->count(2)->create(['times_seen' => 2]);
+    $issues->each(fn (Issue $issue) => Event::factory()->for($issue)->count(2)->create());
+    app(Settings::class)->setMany(['retention.event_details_per_issue' => 1]);
+
+    (new TrimEventDetails(seconds: 0))->handle(app(EventDetailLimiter::class));
+
+    Queue::assertPushed(TrimEventDetails::class, fn (TrimEventDetails $job): bool => $job->afterIssueId === $issues[0]->id);
+    expect(eventsWithDetails($issues[0]))->toHaveCount(1)
+        ->and(eventsWithDetails($issues[1]))->toHaveCount(2);
 });
 
 test('the issue page steps back no further than the events that keep their details', function () {

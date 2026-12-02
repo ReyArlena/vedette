@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Event retention can be set on the Settings page.
-- Settings page: retain stack traces, requests and breadcrumbs for only the most recent events of each issue (`VEDETTE_EVENT_DETAILS_PER_ISSUE`, off by default). Older events stay in every count and chart. The API marks them with `details_stored: false`.
+- Settings page: retain stack traces, requests and breadcrumbs for only the most recent events of each issue (`VEDETTE_EVENT_DETAILS_PER_ISSUE`, off by default). Older events stay in every count and chart, and lowering the number clears stored events in the background. The API marks them with `details_stored: false`.
 - Projects can list the domains they run on, on the project form and in the API.
 - Project favicons: fetched from a project's domains when they change (or with Refresh favicon on the project page), stored in the database and shown in the issues list project dropdown. Projects without one show their first letter. Internal and private addresses are never fetched.
 - Age column in the issues list, showing how long ago an issue was first seen. It replaces the hidden First seen column.

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Jobs\TrimEventDetails;
 use App\Support\Settings as AppSettings;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -141,7 +142,7 @@ class Settings extends Page
                             ->required(),
                         TextInput::make('event_details_per_issue')
                             ->label('Retain stack traces for')
-                            ->helperText('Older events of the issue lose their stack trace, request and breadcrumbs, which is nearly all of the space an event uses, but stay in every count and chart. 0 retains them for every event. Lowering this takes effect as new events arrive and at the daily clean up.')
+                            ->helperText('Older events of the issue lose their stack trace, request and breadcrumbs, which is nearly all of the space an event uses, but stay in every count and chart. 0 retains them for every event. Lowering this clears the older ones in the background straight away.')
                             ->numeric()
                             ->integer()
                             ->minValue(0)
@@ -173,12 +174,26 @@ class Settings extends Page
     public function save(AppSettings $settings): void
     {
         $state = $this->form->getState();
+        $detailsKeptBefore = $settings->eventDetailsPerIssue();
 
         // Disabled fields are left out of the state; keep their saved values.
         $settings->saveFormState([...$settings->formState(), ...$state]);
 
         $this->form->fill($settings->formState());
 
-        Notification::make()->title('Settings saved')->success()->send();
+        // A lower limit applies to the events already stored, not only to
+        // new ones, so the space is freed in the background straight away.
+        $detailsKept = $settings->eventDetailsPerIssue();
+        $limitLowered = $detailsKept > 0 && ($detailsKeptBefore === 0 || $detailsKept < $detailsKeptBefore);
+
+        if ($limitLowered) {
+            TrimEventDetails::dispatch();
+        }
+
+        Notification::make()
+            ->title('Settings saved')
+            ->body($limitLowered ? 'Older stack traces are being cleared in the background.' : null)
+            ->success()
+            ->send();
     }
 }
