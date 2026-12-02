@@ -130,25 +130,26 @@ test('databases whose rebuild would lock the events table are left alone', funct
     expect(app(EventDetailLimiter::class)->reclaimSpace())->toBeFalse();
 });
 
-test('the issue page steps back no further than the events that keep their details', function () {
+test('the issue page steps back into events whose stack trace was cleared and says so', function () {
     $this->actingAs(User::factory()->create());
     app(Settings::class)->setMany(['retention.event_details_per_issue' => 2]);
 
     $issue = Issue::factory()->create(['times_seen' => 3]);
-    $emptied = Event::factory()->for($issue)->create(['received_at' => now()->subMinutes(2), 'payload' => null]);
+    $emptied = Event::factory()->for($issue)->create(['received_at' => now()->subMinutes(2), 'payload' => null, 'environment' => 'staging']);
     $older = Event::factory()->for($issue)->create(['received_at' => now()->subMinute()]);
-    $newest = Event::factory()->for($issue)->create(['received_at' => now()]);
+    Event::factory()->for($issue)->create(['received_at' => now()]);
 
     Livewire::test(ViewIssue::class, ['record' => $issue->getRouteKey()])
         ->assertSee('Event 1 of 3')
         ->assertSee('stack traces retained for the 2 most recent')
-        ->assertSet('eventNavigation.older', $older->id)
-        ->assertSet('eventNavigation.oldest', $older->id)
+        ->assertSet('eventNavigation.oldest', $emptied->id)
         ->call('showEvent', $older->id)
-        ->assertSet('eventNavigation.older', null)
-        ->assertSet('eventNavigation.newer', $newest->id)
+        ->assertDontSee('Stack trace is no longer available')
+        ->assertSet('eventNavigation.older', $emptied->id)
         ->call('showEvent', $emptied->id)
-        ->assertSee('The stack trace of this event is no longer stored')
+        ->assertSee('Event 3 of 3')
+        ->assertSee('staging')
+        ->assertSee('Stack trace is no longer available and has been cleared to reduce the database footprint')
         ->assertDontSee('Raw event');
 });
 

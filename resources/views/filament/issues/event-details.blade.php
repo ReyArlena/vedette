@@ -109,7 +109,7 @@
             @if (! $presenter->hasDetails())
                 <x-filament::section>
                     <p class="text-sm text-gray-500 dark:text-gray-400">
-                        The stack trace of this event is no longer stored. Stack traces, requests and breadcrumbs are retained for the {{ number_format($nav['kept']) }} most recent events of an issue; this one is still counted.
+                        Stack trace is no longer available and has been cleared to reduce the database footprint. Stack traces are retained for the {{ number_format($nav['kept']) }} most recent events of an issue.
                     </p>
                 </x-filament::section>
             @else
