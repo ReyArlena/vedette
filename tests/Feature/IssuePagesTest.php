@@ -13,6 +13,7 @@ use App\Notifications\IssueAlert;
 use App\Support\Settings;
 use Filament\Actions\Testing\TestAction;
 use Filament\Tables\Columns\TextColumn;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
@@ -365,6 +366,18 @@ test('the email button sends the alert for the shown event to you only, as often
     Notification::assertSentToTimes(auth()->user(), IssueAlert::class, 2);
     Notification::assertSentTo(auth()->user(), IssueAlert::class, fn ($alert) => $alert->event->is($older));
     Notification::assertNotSentTo($colleague, IssueAlert::class);
+});
+
+test('the email button queues its email on the alerts queue, like a real alert', function () {
+    config(['queue.default' => 'database']);
+    $issue = Issue::factory()->create();
+    Event::factory()->for($issue)->create();
+
+    Livewire::test(ViewIssue::class, ['record' => $issue->getRouteKey()])
+        ->callAction('email')
+        ->assertNotified('Alert email queued for '.auth()->user()->email);
+
+    expect(DB::table('jobs')->where('queue', config('vedette.alerts.queue'))->count())->toBe(1);
 });
 
 test('the panel is always dark with no theme switcher', function () {

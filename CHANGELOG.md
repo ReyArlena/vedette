@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The sidebar has the same surface colour as the top bar, set apart from the page background.
 - The sidebar is narrower.
 - Events are kept forever by default. Retention used to be 30 days; set a period on the Settings page to prune old events again.
+- Email me on an issue page queues its email on the alerts queue like a real alert, so it shows up in Horizon and proves the queue is being worked.
 
 ### Fixed
 

@@ -16,7 +16,6 @@ use Filament\Notifications\Notification as FilamentNotification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Support\Facades\Notification;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 
@@ -156,11 +155,13 @@ class ViewIssue extends ViewRecord
                 ->icon(Heroicon::OutlinedEnvelope)
                 ->color('gray')
                 ->tooltip('Send yourself the alert email for the event shown')
+                // Queued like a real alert, so it also shows that the alerts
+                // queue and its worker are doing their job.
                 ->action(function (): void {
-                    Notification::sendNow(auth()->user(), new IssueAlert($this->record, AlertReason::NewIssue, $this->currentEvent, manual: true));
+                    auth()->user()->notify(new IssueAlert($this->record, AlertReason::NewIssue, $this->currentEvent, manual: true));
 
                     FilamentNotification::make()
-                        ->title('Alert email sent to '.auth()->user()->email)
+                        ->title('Alert email queued for '.auth()->user()->email)
                         ->success()
                         ->send();
                 }),
